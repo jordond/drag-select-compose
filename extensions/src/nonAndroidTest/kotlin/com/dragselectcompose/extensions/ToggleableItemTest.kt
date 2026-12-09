@@ -11,8 +11,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.getOrNull
-import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.ComposeUiTest
+import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
@@ -25,7 +25,6 @@ import kotlin.test.Test
 
 @OptIn(ExperimentalTestApi::class)
 class ToggleableItemTest {
-
     private val items = (0 until 6).toList()
 
     private fun ComposeUiTest.setGrid(onState: (DragSelectState<Int>) -> Unit) {
@@ -51,67 +50,72 @@ class ToggleableItemTest {
     }
 
     @Test
-    fun tapOutsideSelectionModeDoesNothing() = runComposeUiTest {
-        lateinit var state: DragSelectState<Int>
-        setGrid { state = it }
+    fun tapOutsideSelectionModeDoesNothing() =
+        runComposeUiTest {
+            lateinit var state: DragSelectState<Int>
+            setGrid { state = it }
 
-        onNodeWithTag("item-1").performClick()
-        waitForIdle()
+            onNodeWithTag("item-1").performClick()
+            waitForIdle()
 
-        state.selected shouldBe emptyList()
-    }
-
-    @Test
-    fun tapInSelectionModeTogglesItem() = runComposeUiTest {
-        lateinit var state: DragSelectState<Int>
-        setGrid { state = it }
-        runOnIdle { state.addSelected(0) }
-
-        onNodeWithTag("item-2").performClick()
-        waitForIdle()
-        state.selected shouldBe listOf(0, 2)
-
-        onNodeWithTag("item-2").performClick()
-        waitForIdle()
-        state.selected shouldBe listOf(0)
-    }
+            state.selected shouldBe emptyList()
+        }
 
     @Test
-    fun tappingLastSelectedItemLeavesSelectionMode() = runComposeUiTest {
-        lateinit var state: DragSelectState<Int>
-        setGrid { state = it }
-        runOnIdle { state.addSelected(3) }
+    fun tapInSelectionModeTogglesItem() =
+        runComposeUiTest {
+            lateinit var state: DragSelectState<Int>
+            setGrid { state = it }
+            runOnIdle { state.addSelected(0) }
 
-        onNodeWithTag("item-3").performClick()
-        waitForIdle()
+            onNodeWithTag("item-2").performClick()
+            waitForIdle()
+            state.selected shouldBe listOf(0, 2)
 
-        state.selected shouldBe emptyList()
-        state.inSelectionMode shouldBe false
-    }
-
-    @Test
-    fun longClickSemanticsActionSelectsItemOutsideSelectionMode() = runComposeUiTest {
-        lateinit var state: DragSelectState<Int>
-        setGrid { state = it }
-
-        val node = onNodeWithTag("item-4")
-        val action = node.fetchSemanticsNode().config.getOrNull(SemanticsActions.OnLongClick)
-        action?.label shouldBe "Select"
-
-        node.performSemanticsAction(SemanticsActions.OnLongClick)
-        waitForIdle()
-
-        state.selected shouldBe listOf(4)
-    }
+            onNodeWithTag("item-2").performClick()
+            waitForIdle()
+            state.selected shouldBe listOf(0)
+        }
 
     @Test
-    fun longClickSemanticsActionIsAbsentInSelectionMode() = runComposeUiTest {
-        lateinit var state: DragSelectState<Int>
-        setGrid { state = it }
-        runOnIdle { state.addSelected(0) }
+    fun tappingLastSelectedItemLeavesSelectionMode() =
+        runComposeUiTest {
+            lateinit var state: DragSelectState<Int>
+            setGrid { state = it }
+            runOnIdle { state.addSelected(3) }
 
-        val config = onNodeWithTag("item-4").fetchSemanticsNode().config
+            onNodeWithTag("item-3").performClick()
+            waitForIdle()
 
-        config.getOrNull(SemanticsActions.OnLongClick) shouldBe null
-    }
+            state.selected shouldBe emptyList()
+            state.inSelectionMode shouldBe false
+        }
+
+    @Test
+    fun longClickSemanticsActionSelectsItemOutsideSelectionMode() =
+        runComposeUiTest {
+            lateinit var state: DragSelectState<Int>
+            setGrid { state = it }
+
+            val node = onNodeWithTag("item-4")
+            val action = node.fetchSemanticsNode().config.getOrNull(SemanticsActions.OnLongClick)
+            action?.label shouldBe "Select"
+
+            node.performSemanticsAction(SemanticsActions.OnLongClick)
+            waitForIdle()
+
+            state.selected shouldBe listOf(4)
+        }
+
+    @Test
+    fun longClickSemanticsActionIsAbsentInSelectionMode() =
+        runComposeUiTest {
+            lateinit var state: DragSelectState<Int>
+            setGrid { state = it }
+            runOnIdle { state.addSelected(0) }
+
+            val config = onNodeWithTag("item-4").fetchSemanticsNode().config
+
+            config.getOrNull(SemanticsActions.OnLongClick) shouldBe null
+        }
 }

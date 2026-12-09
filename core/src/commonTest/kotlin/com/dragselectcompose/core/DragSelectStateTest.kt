@@ -5,8 +5,10 @@ import io.kotest.matchers.shouldBe
 import kotlin.test.Test
 
 class DragSelectStateTest {
-
-    private data class Photo(val id: Int, val name: String = "photo$id")
+    private data class Photo(
+        val id: Int,
+        val name: String = "photo$id",
+    )
 
     private fun <T> stateOf(
         initial: List<T> = emptyList(),

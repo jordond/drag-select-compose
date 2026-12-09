@@ -10,11 +10,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsNodeInteraction
-import androidx.compose.ui.test.ComposeUiTest
-import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.click
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.runComposeUiTest
 import androidx.compose.ui.unit.dp
@@ -23,7 +23,6 @@ import kotlin.test.Test
 
 @OptIn(ExperimentalTestApi::class)
 class GridDragSelectTest {
-
     private val items = (0 until 12).toList()
 
     private fun ComposeUiTest.setGrid(
@@ -36,15 +35,16 @@ class GridDragSelectTest {
             LazyVerticalGrid(
                 columns = GridCells.Fixed(3),
                 state = state.gridState,
-                modifier = Modifier
-                    .size(150.dp, 200.dp)
-                    .testTag("grid")
-                    .gridDragSelect(
-                        items = items,
-                        state = state,
-                        enableAutoScroll = enableAutoScroll,
-                        enableHaptics = false,
-                    ),
+                modifier =
+                    Modifier
+                        .size(150.dp, 200.dp)
+                        .testTag("grid")
+                        .gridDragSelect(
+                            items = items,
+                            state = state,
+                            enableAutoScroll = enableAutoScroll,
+                            enableHaptics = false,
+                        ),
             ) {
                 items(items) { item ->
                     Box(Modifier.size(50.dp).background(Color.Gray).testTag("item-$item"))
@@ -56,7 +56,10 @@ class GridDragSelectTest {
     private fun ComposeUiTest.center(index: Int): Offset =
         onNodeWithTag("item-$index").fetchSemanticsNode().boundsInRoot.center
 
-    private fun SemanticsNodeInteraction.longPress(test: ComposeUiTest, at: Offset) {
+    private fun SemanticsNodeInteraction.longPress(
+        test: ComposeUiTest,
+        at: Offset,
+    ) {
         performTouchInput { down(at) }
         test.mainClock.advanceTimeBy(1_000)
         // The first move after the long press only arms the drag; nudge inside the same item.
@@ -64,105 +67,112 @@ class GridDragSelectTest {
     }
 
     @Test
-    fun longPressSelectsItem() = runComposeUiTest {
-        lateinit var state: DragSelectState<Int>
-        setGrid { state = it }
+    fun longPressSelectsItem() =
+        runComposeUiTest {
+            lateinit var state: DragSelectState<Int>
+            setGrid { state = it }
 
-        onNodeWithTag("grid").longPress(this, center(4))
-        onNodeWithTag("grid").performTouchInput { up() }
+            onNodeWithTag("grid").longPress(this, center(4))
+            onNodeWithTag("grid").performTouchInput { up() }
 
-        state.selected shouldBe listOf(4)
-        state.inSelectionMode shouldBe true
-        state.dragState.isDragging shouldBe false
-    }
-
-    @Test
-    fun dragAfterLongPressSelectsRange() = runComposeUiTest {
-        lateinit var state: DragSelectState<Int>
-        setGrid { state = it }
-
-        val grid = onNodeWithTag("grid")
-        grid.longPress(this, center(1))
-        grid.performTouchInput { moveTo(center(2)) }
-        grid.performTouchInput { moveTo(center(7)) }
-        waitForIdle()
-
-        state.selected.toSet() shouldBe (1..7).toSet()
-        state.dragState shouldBe DragState(initial = 1, current = 7)
-
-        grid.performTouchInput { up() }
-        state.selected.toSet() shouldBe (1..7).toSet()
-        state.dragState.isDragging shouldBe false
-    }
+            state.selected shouldBe listOf(4)
+            state.inSelectionMode shouldBe true
+            state.dragState.isDragging shouldBe false
+        }
 
     @Test
-    fun draggingBackDeselectsTail() = runComposeUiTest {
-        lateinit var state: DragSelectState<Int>
-        setGrid { state = it }
+    fun dragAfterLongPressSelectsRange() =
+        runComposeUiTest {
+            lateinit var state: DragSelectState<Int>
+            setGrid { state = it }
 
-        val grid = onNodeWithTag("grid")
-        grid.longPress(this, center(1))
-        grid.performTouchInput { moveTo(center(7)) }
-        grid.performTouchInput { moveTo(center(3)) }
-        waitForIdle()
+            val grid = onNodeWithTag("grid")
+            grid.longPress(this, center(1))
+            grid.performTouchInput { moveTo(center(2)) }
+            grid.performTouchInput { moveTo(center(7)) }
+            waitForIdle()
 
-        state.selected.toSet() shouldBe (1..3).toSet()
-        grid.performTouchInput { up() }
-    }
+            state.selected.toSet() shouldBe (1..7).toSet()
+            state.dragState shouldBe DragState(initial = 1, current = 7)
 
-    @Test
-    fun draggingBackwardsSelectsRangeBeforeStart() = runComposeUiTest {
-        lateinit var state: DragSelectState<Int>
-        setGrid { state = it }
-
-        val grid = onNodeWithTag("grid")
-        grid.longPress(this, center(8))
-        grid.performTouchInput { moveTo(center(5)) }
-        waitForIdle()
-
-        state.selected.toSet() shouldBe (5..8).toSet()
-        grid.performTouchInput { up() }
-    }
+            grid.performTouchInput { up() }
+            state.selected.toSet() shouldBe (1..7).toSet()
+            state.dragState.isDragging shouldBe false
+        }
 
     @Test
-    fun dragPastLastItemSelectsThroughLast() = runComposeUiTest {
-        lateinit var state: DragSelectState<Int>
-        setGrid { state = it }
+    fun draggingBackDeselectsTail() =
+        runComposeUiTest {
+            lateinit var state: DragSelectState<Int>
+            setGrid { state = it }
 
-        val grid = onNodeWithTag("grid")
-        grid.longPress(this, center(9))
-        // Right of the last item's row, in the (empty) trailing cell area below the last item row.
-        grid.performTouchInput { moveTo(Offset(center(11).x, center(11).y + 20f)) }
-        waitForIdle()
+            val grid = onNodeWithTag("grid")
+            grid.longPress(this, center(1))
+            grid.performTouchInput { moveTo(center(7)) }
+            grid.performTouchInput { moveTo(center(3)) }
+            waitForIdle()
 
-        state.selected.toSet() shouldBe (9..11).toSet()
-        grid.performTouchInput { up() }
-    }
-
-    @Test
-    fun longPressOnSelectedItemDoesNotRestartDrag() = runComposeUiTest {
-        lateinit var state: DragSelectState<Int>
-        setGrid { state = it }
-        runOnIdle { state.addSelected(4) }
-
-        val grid = onNodeWithTag("grid")
-        grid.longPress(this, center(4))
-        waitForIdle()
-
-        state.dragState.isDragging shouldBe false
-        state.selected shouldBe listOf(4)
-        grid.performTouchInput { up() }
-    }
+            state.selected.toSet() shouldBe (1..3).toSet()
+            grid.performTouchInput { up() }
+        }
 
     @Test
-    fun shortTapDoesNotSelect() = runComposeUiTest {
-        lateinit var state: DragSelectState<Int>
-        setGrid { state = it }
+    fun draggingBackwardsSelectsRangeBeforeStart() =
+        runComposeUiTest {
+            lateinit var state: DragSelectState<Int>
+            setGrid { state = it }
 
-        onNodeWithTag("grid").performTouchInput { click(center(2)) }
-        waitForIdle()
+            val grid = onNodeWithTag("grid")
+            grid.longPress(this, center(8))
+            grid.performTouchInput { moveTo(center(5)) }
+            waitForIdle()
 
-        state.selected shouldBe emptyList()
-        state.inSelectionMode shouldBe false
-    }
+            state.selected.toSet() shouldBe (5..8).toSet()
+            grid.performTouchInput { up() }
+        }
+
+    @Test
+    fun dragPastLastItemSelectsThroughLast() =
+        runComposeUiTest {
+            lateinit var state: DragSelectState<Int>
+            setGrid { state = it }
+
+            val grid = onNodeWithTag("grid")
+            grid.longPress(this, center(9))
+            // Right of the last item's row, in the (empty) trailing cell area below the last item row.
+            grid.performTouchInput { moveTo(Offset(center(11).x, center(11).y + 20f)) }
+            waitForIdle()
+
+            state.selected.toSet() shouldBe (9..11).toSet()
+            grid.performTouchInput { up() }
+        }
+
+    @Test
+    fun longPressOnSelectedItemDoesNotRestartDrag() =
+        runComposeUiTest {
+            lateinit var state: DragSelectState<Int>
+            setGrid { state = it }
+            runOnIdle { state.addSelected(4) }
+
+            val grid = onNodeWithTag("grid")
+            grid.longPress(this, center(4))
+            waitForIdle()
+
+            state.dragState.isDragging shouldBe false
+            state.selected shouldBe listOf(4)
+            grid.performTouchInput { up() }
+        }
+
+    @Test
+    fun shortTapDoesNotSelect() =
+        runComposeUiTest {
+            lateinit var state: DragSelectState<Int>
+            setGrid { state = it }
+
+            onNodeWithTag("grid").performTouchInput { click(center(2)) }
+            waitForIdle()
+
+            state.selected shouldBe emptyList()
+            state.inSelectionMode shouldBe false
+        }
 }

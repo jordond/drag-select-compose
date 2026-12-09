@@ -5,7 +5,6 @@ import io.kotest.matchers.shouldNotBe
 import kotlin.test.Test
 
 class DragStateTest {
-
     @Test
     fun createDefaultsToNone() {
         val state = DragState.create()
