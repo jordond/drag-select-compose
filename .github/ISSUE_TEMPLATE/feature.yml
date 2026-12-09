@@ -1,0 +1,44 @@
+name: Feature request
+description: Something drag-select should be able to do
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Please search the open requests first: https://github.com/jordond/drag-select-compose/labels/enhancement
+  - type: textarea
+    attributes:
+      label: What you are trying to do
+      description: The problem, not the solution. What does the app you are writing need?
+    validations:
+      required: true
+  - type: dropdown
+    attributes:
+      label: Platforms it matters on
+      multiple: true
+      options:
+        - Android
+        - iOS
+        - Desktop (JVM)
+        - Browser (js)
+        - Browser (wasmJs)
+    validations:
+      required: true
+  - type: dropdown
+    attributes:
+      label: Grid type
+      multiple: true
+      options:
+        - LazyVerticalGrid with Modifier.gridDragSelect
+        - LazyHorizontalGrid with Modifier.gridDragSelect
+        - LazyDragSelectVerticalGrid
+        - LazyDragSelectHorizontalGrid
+        - Other
+  - type: textarea
+    attributes:
+      label: What you would like
+      description: An API sketch if you have one, in Kotlin.
+  - type: textarea
+    attributes:
+      label: What you are doing instead
+      description: The workaround you are living with, and where it falls down.
