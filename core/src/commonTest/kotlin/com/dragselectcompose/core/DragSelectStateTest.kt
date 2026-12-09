@@ -204,7 +204,7 @@ class DragSelectStateTest {
         state.stopDrag()
 
         state.dragState.isDragging shouldBe false
-        state.dragState.initial shouldBe DragState.None
+        state.dragState.initial shouldBe DragState.NONE
         state.autoScrollSpeed.value shouldBe 0f
     }
 

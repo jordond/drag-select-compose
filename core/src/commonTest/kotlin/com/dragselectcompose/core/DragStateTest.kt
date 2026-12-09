@@ -9,16 +9,16 @@ class DragStateTest {
     fun createDefaultsToNone() {
         val state = DragState.create()
 
-        state.initial shouldBe DragState.None
-        state.current shouldBe DragState.None
+        state.initial shouldBe DragState.NONE
+        state.current shouldBe DragState.NONE
         state.isDragging shouldBe false
     }
 
     @Test
     fun isDraggingRequiresBothIndices() {
         DragState(initial = 1, current = 2).isDragging shouldBe true
-        DragState(initial = 1, current = DragState.None).isDragging shouldBe false
-        DragState(initial = DragState.None, current = 2).isDragging shouldBe false
+        DragState(initial = 1, current = DragState.NONE).isDragging shouldBe false
+        DragState(initial = DragState.NONE, current = 2).isDragging shouldBe false
     }
 
     @Test
