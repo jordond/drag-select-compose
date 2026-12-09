@@ -1,0 +1,91 @@
+name: Yarn lock
+
+on:
+  pull_request:
+    branches:
+      - main
+    types: [ opened, synchronize, reopened ]
+    paths:
+      - 'gradle/libs.versions.toml'
+      - 'gradle/wrapper/**'
+      - 'kotlin-js-store/**'
+
+concurrency:
+  group: yarn-lock-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  BOT_NAME: github-actions[bot]
+  BOT_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
+  TITLE: Update the yarn lock files
+
+jobs:
+  regenerate:
+    name: Regenerate
+    if: github.event.pull_request.user.login == 'renovate[bot]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    outputs:
+      changed: ${{ steps.locks.outputs.changed }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+
+      - name: setup-java
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          java-version: 17
+          distribution: temurin
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+
+      - name: Regenerate the yarn locks
+        id: locks
+        run: ./.github/scripts/update-yarn-lock --github-output "$GITHUB_OUTPUT" --out "$RUNNER_TEMP/yarn-lock"
+
+      - name: Upload the yarn locks
+        if: steps.locks.outputs.changed == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: yarn-lock
+          path: ${{ runner.temp }}/yarn-lock
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 1
+
+  publish:
+    name: Publish
+    needs: regenerate
+    if: needs.regenerate.outputs.changed == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Require the bot token
+        env:
+          GH_TOKEN: ${{ secrets.YARN_LOCK_TOKEN }}
+        run: '[ -n "$GH_TOKEN" ] || { echo "::error::Add a YARN_LOCK_TOKEN repository secret with contents write access."; exit 1; }'
+
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.ref }}
+          token: ${{ secrets.YARN_LOCK_TOKEN }}
+
+      - name: Download the yarn locks
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: yarn-lock
+          path: ${{ runner.temp }}/yarn-lock
+
+      - name: Publish the yarn locks
+        env:
+          BRANCH: ${{ github.event.pull_request.head.ref }}
+          EXPECTED_SHA: ${{ github.event.pull_request.head.sha }}
+        run: ./.github/scripts/publish-yarn-lock --locks "$RUNNER_TEMP/yarn-lock"
