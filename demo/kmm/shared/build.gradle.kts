@@ -3,7 +3,7 @@ import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 plugins {
     alias(libs.plugins.multiplatform)
     kotlin("native.cocoapods")
-    alias(libs.plugins.androidLibrary)
+    alias(libs.plugins.android.library)
     alias(libs.plugins.compose)
     alias(libs.plugins.compose.compiler)
 }
@@ -24,7 +24,7 @@ kotlin {
     jvm()
     iosArm64()
     iosSimulatorArm64()
-    js(IR) {
+    js {
         browser()
         binaries.executable()
     }
@@ -49,20 +49,16 @@ kotlin {
         commonMain.dependencies {
             implementation(project(":dragselect"))
 
-            implementation(compose.runtime)
-            implementation(compose.foundation)
-            implementation(compose.material3)
-            implementation(compose.materialIconsExtended)
+            implementation(libs.compose.runtime)
+            implementation(libs.compose.foundation)
+            implementation(libs.compose.material3)
+            implementation(libs.compose.material.icons.extended)
 
-            implementation(libs.coil)
-            implementation(libs.coil.ktor)
-            implementation(libs.ktor.core)
+            implementation(libs.bundles.coil)
         }
 
         androidMain.dependencies {
-            api(libs.activity.compose)
-            api(libs.appcompat)
-            api(libs.core.ktx)
+            api(libs.bundles.androidx.app)
             implementation(libs.ktor.android)
         }
 
@@ -71,7 +67,6 @@ kotlin {
         }
 
         jvmMain.dependencies {
-            implementation(compose.desktop.common)
             implementation(libs.ktor.java)
         }
     }

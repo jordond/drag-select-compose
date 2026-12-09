@@ -1,13 +1,13 @@
 plugins {
     alias(libs.plugins.multiplatform) apply false
-    alias(libs.plugins.androidApplication) apply false
-    alias(libs.plugins.androidLibrary) apply false
+    alias(libs.plugins.android.application) apply false
+    alias(libs.plugins.android.library) apply false
     alias(libs.plugins.compose) apply false
     alias(libs.plugins.compose.compiler) apply false
     alias(libs.plugins.poko) apply false
     alias(libs.plugins.dokka)
-    alias(libs.plugins.dependencies)
-    alias(libs.plugins.binaryCompatibility)
+    alias(libs.plugins.versions)
+    alias(libs.plugins.binary.compatibility)
 }
 
 apiValidation {
