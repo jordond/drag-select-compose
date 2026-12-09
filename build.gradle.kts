@@ -1,4 +1,5 @@
 plugins {
+    id("dragselect.spotless")
     alias(libs.plugins.multiplatform) apply false
     alias(libs.plugins.android.application) apply false
     alias(libs.plugins.android.library) apply false
@@ -20,4 +21,14 @@ dependencies {
     dokka(project(":dragselect"))
     dokka(project(":extensions"))
     dokka(project(":grid"))
+}
+
+val buildLogic = gradle.includedBuild("build-logic")
+
+tasks.named("spotlessCheck") {
+    dependsOn(buildLogic.task(":spotlessCheck"))
+}
+
+tasks.named("spotlessApply") {
+    dependsOn(buildLogic.task(":spotlessApply"))
 }

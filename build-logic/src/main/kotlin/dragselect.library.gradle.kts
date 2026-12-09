@@ -8,6 +8,7 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose")
     id("org.jetbrains.dokka")
     id("com.vanniktech.maven.publish")
+    id("dragselect.spotless")
 }
 
 val libs: VersionCatalog = the<VersionCatalogsExtension>().named("libs")
@@ -32,11 +33,23 @@ kotlin {
 
     android {
         compileSdk {
-            version = release(libs.findVersion("sdk-compile").get().requiredVersion.toInt()) {
-                minorApiLevel = 1
-            }
+            version =
+                release(
+                    libs
+                        .findVersion("sdk-compile")
+                        .get()
+                        .requiredVersion
+                        .toInt(),
+                ) {
+                    minorApiLevel = 1
+                }
         }
-        minSdk = libs.findVersion("sdk-min").get().requiredVersion.toInt()
+        minSdk =
+            libs
+                .findVersion("sdk-min")
+                .get()
+                .requiredVersion
+                .toInt()
 
         compilerOptions {
             jvmTarget.set(JvmTarget.JVM_11)

@@ -15,6 +15,8 @@ coil = "3.7.0"
 ktor = "3.6.2"
 publish = "0.37.0"
 poko = "0.23.2"
+spotless = "8.11.0"
+ktlint = "1.8.0"
 
 [libraries]
 core-ktx = { module = "androidx.core:core-ktx", version.ref = "core-ktx" }
@@ -42,6 +44,7 @@ gradle-android = { module = "com.android.tools.build:gradle", version.ref = "agp
 gradle-compose = { module = "org.jetbrains.compose:compose-gradle-plugin", version.ref = "compose-plugin" }
 gradle-compose-compiler = { module = "org.jetbrains.kotlin:compose-compiler-gradle-plugin", version.ref = "kotlin" }
 gradle-dokka = { module = "org.jetbrains.dokka:dokka-gradle-plugin", version.ref = "dokka" }
+gradle-spotless = { module = "com.diffplug.spotless:spotless-plugin-gradle", version.ref = "spotless" }
 gradle-publish = { module = "com.vanniktech:gradle-maven-publish-plugin", version.ref = "publish" }
 
 [bundles]
@@ -56,4 +59,5 @@ android-application = { id = "com.android.application", version.ref = "agp" }
 android-library = { id = "com.android.kotlin.multiplatform.library", version.ref = "agp" }
 dokka = { id = "org.jetbrains.dokka", version.ref = "dokka" }
 versions = { id = "io.github.ben-manes.versions", version.ref = "versions" }
+spotless = { id = "com.diffplug.spotless", version.ref = "spotless" }
 poko = { id = "dev.drewhamilton.poko", version.ref = "poko" }

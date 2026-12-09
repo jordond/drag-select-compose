@@ -1,4 +1,5 @@
 plugins {
+    id("dragselect.spotless")
     alias(libs.plugins.android.application)
     alias(libs.plugins.compose.compiler)
 }
@@ -12,13 +13,26 @@ kotlin {
 }
 
 android {
-    compileSdk { version = release(libs.versions.sdk.compile.get().toInt()) { minorApiLevel = 1 } }
+    compileSdk {
+        version =
+            release(
+                libs.versions.sdk.compile
+                    .get()
+                    .toInt(),
+            ) { minorApiLevel = 1 }
+    }
     namespace = "dev.jordond.dragselectcompose.demo"
 
     defaultConfig {
         applicationId = "dev.jordond.dragselectcompose.demo"
-        minSdk = libs.versions.sdk.min.get().toInt()
-        targetSdk = libs.versions.sdk.target.get().toInt()
+        minSdk =
+            libs.versions.sdk.min
+                .get()
+                .toInt()
+        targetSdk =
+            libs.versions.sdk.target
+                .get()
+                .toInt()
         versionCode = 1
         versionName = "1.0"
     }
