@@ -1,4 +1,3 @@
-import com.android.build.api.dsl.androidLibrary
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
@@ -12,9 +11,8 @@ plugins {
 kotlin {
     applyDefaultHierarchyTemplate()
 
-    @Suppress("UnstableApiUsage")
-    androidLibrary {
-        compileSdk = libs.versions.sdk.compile.get().toInt()
+    android {
+        compileSdk { version = release(libs.versions.sdk.compile.get().toInt()) { minorApiLevel = 1 } }
         namespace = "com.dragselectcompose.demo"
         minSdk = libs.versions.sdk.min.get().toInt()
 
@@ -24,7 +22,6 @@ kotlin {
     }
 
     jvm()
-    iosX64()
     iosArm64()
     iosSimulatorArm64()
     js(IR) {

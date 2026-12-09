@@ -1,4 +1,3 @@
-import com.android.build.api.dsl.androidLibrary
 import org.jetbrains.kotlin.gradle.ExperimentalWasmDsl
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
@@ -15,9 +14,8 @@ kotlin {
     applyDefaultHierarchyTemplate()
     explicitApi()
 
-    @Suppress("UnstableApiUsage")
-    androidLibrary {
-        compileSdk = libs.versions.sdk.compile.get().toInt()
+    android {
+        compileSdk { version = release(libs.versions.sdk.compile.get().toInt()) { minorApiLevel = 1 } }
         namespace = "com.dragselectcompose.grid"
         minSdk = libs.versions.sdk.min.get().toInt()
 
@@ -38,7 +36,6 @@ kotlin {
     }
 
     listOf(
-        iosX64(),
         iosArm64(),
         iosSimulatorArm64()
     ).forEach { framework ->

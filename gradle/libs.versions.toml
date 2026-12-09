@@ -1,21 +1,21 @@
 [versions]
-sdk-target = "36"
-sdk-compile = "36"
-sdk-min = "23"
-agp = "8.13.2"
-kotlin = "2.3.10"
-versions = "0.53.0"
-dokka = "2.1.0"
-core-ktx = "1.17.0"
-activity-compose = "1.12.2"
-compose-plugin = "1.10.1"
+sdk-target = "37"
+sdk-compile = "37"
+sdk-min = "24"
+agp = "9.4.1"
+kotlin = "2.5.0"
+versions = "0.67.0"
+dokka = "2.3.1"
+core-ktx = "1.19.1"
+activity-compose = "1.13.0"
+compose-plugin = "1.13.0"
 material-icons = "1.7.3"
-appcompat = "1.7.1"
-coil = "3.3.0"
-ktor = "3.4.0"
-binaryCompatibility = "0.18.1"
-publish = "0.36.0"
-poko = "0.21.1"
+appcompat = "1.8.0"
+coil = "3.7.0"
+ktor = "3.6.2"
+binaryCompatibility = "0.18.2"
+publish = "0.37.0"
+poko = "0.23.2"
 
 [libraries]
 core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "core-ktx" }
@@ -34,7 +34,6 @@ multiplatform = { id = "org.jetbrains.kotlin.multiplatform", version.ref = "kotl
 compose = { id = "org.jetbrains.compose", version.ref = "compose-plugin" }
 compose-compiler = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
 androidApplication = { id = "com.android.application", version.ref = "agp" }
-kotlinAndroid = { id = "org.jetbrains.kotlin.android", version.ref = "kotlin" }
 dependencies = { id = "com.github.ben-manes.versions", version.ref = "versions" }
 dokka = { id = "org.jetbrains.dokka", version.ref = "dokka" }
 androidLibrary = { id = "com.android.kotlin.multiplatform.library", version.ref = "agp" }
