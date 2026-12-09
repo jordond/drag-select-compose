@@ -59,6 +59,10 @@ kotlin {
         compilerOptions {
             jvmTarget.set(JvmTarget.JVM_11)
         }
+
+        withHostTest {
+            isIncludeAndroidResources = true
+        }
     }
 
     jvm {
@@ -82,6 +86,13 @@ kotlin {
         commonMain.dependencies {
             implementation(libs.findLibrary("compose-runtime").get())
             implementation(libs.findLibrary("compose-foundation").get())
+        }
+        commonTest.dependencies {
+            implementation(kotlin("test"))
+            implementation(libs.findLibrary("kotlinx-coroutines-test").get())
+            implementation(libs.findLibrary("kotest-assertions").get())
+            implementation(libs.findLibrary("turbine").get())
+            implementation(libs.findLibrary("compose-ui-test").get())
         }
     }
 }
