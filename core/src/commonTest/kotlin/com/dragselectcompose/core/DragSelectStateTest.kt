@@ -1,0 +1,228 @@
+package com.dragselectcompose.core
+
+import androidx.compose.foundation.lazy.grid.LazyGridState
+import io.kotest.matchers.shouldBe
+import kotlin.test.Test
+
+class DragSelectStateTest {
+
+    private data class Photo(val id: Int, val name: String = "photo$id")
+
+    private fun <T> stateOf(
+        initial: List<T> = emptyList(),
+        compareSelector: (T) -> Any = { it as Any },
+    ) = DragSelectState(
+        initialSelection = initial,
+        gridState = LazyGridState(),
+        compareSelector = compareSelector,
+        dragState = DragState.create(),
+    )
+
+    @Test
+    fun startsEmptyAndNotInSelectionMode() {
+        val state = stateOf<Int>()
+
+        state.selected shouldBe emptyList()
+        state.inSelectionMode shouldBe false
+    }
+
+    @Test
+    fun initialSelectionPutsStateInSelectionMode() {
+        val state = stateOf(listOf(1, 2))
+
+        state.selected shouldBe listOf(1, 2)
+        state.inSelectionMode shouldBe true
+    }
+
+    @Test
+    fun addAndRemoveSelected() {
+        val state = stateOf<Int>()
+
+        state.addSelected(1)
+        state.addSelected(2)
+        state.selected shouldBe listOf(1, 2)
+        state.isSelected(2) shouldBe true
+        state.isSelected(3) shouldBe false
+
+        state.removeSelected(1)
+        state.selected shouldBe listOf(2)
+        state.inSelectionMode shouldBe true
+
+        state.removeSelected(2)
+        state.inSelectionMode shouldBe false
+    }
+
+    @Test
+    fun isSelectedUsesCompareSelector() {
+        val state = stateOf(listOf(Photo(1, "old"))) { it.id }
+
+        state.isSelected(Photo(1, "new")) shouldBe true
+        state.isSelected(Photo(2)) shouldBe false
+    }
+
+    @Test
+    fun enableSelectionModeWithoutSelection() {
+        val state = stateOf<Int>()
+
+        state.enableSelectionMode()
+
+        state.inSelectionMode shouldBe true
+        state.selected shouldBe emptyList()
+    }
+
+    @Test
+    fun manualSelectionModeEndsWhenLastItemRemoved() {
+        val state = stateOf<Int>()
+        state.enableSelectionMode()
+        state.addSelected(1)
+
+        state.removeSelected(1)
+
+        state.inSelectionMode shouldBe false
+    }
+
+    @Test
+    fun manualSelectionModeEndsWhenSelectionUpdatedToEmpty() {
+        val state = stateOf<Int>()
+        state.enableSelectionMode()
+
+        state.updateSelected(emptyList())
+
+        state.inSelectionMode shouldBe false
+    }
+
+    @Test
+    fun disableSelectionModeClearsSelection() {
+        val state = stateOf(listOf(1, 2))
+
+        state.disableSelectionMode()
+
+        state.selected shouldBe emptyList()
+        state.inSelectionMode shouldBe false
+    }
+
+    @Test
+    fun toggleSelectionMode() {
+        val state = stateOf<Int>()
+
+        state.toggleSelectionMode()
+        state.inSelectionMode shouldBe true
+
+        state.toggleSelectionMode()
+        state.inSelectionMode shouldBe false
+
+        state.addSelected(1)
+        state.toggleSelectionMode()
+        state.selected shouldBe emptyList()
+        state.inSelectionMode shouldBe false
+    }
+
+    @Test
+    fun updateSelectedReplacesSelection() {
+        val state = stateOf(listOf(1))
+
+        state.updateSelected(listOf(4, 5))
+
+        state.selected shouldBe listOf(4, 5)
+    }
+
+    @Test
+    fun reconcileKeepsMatchingItemsAsNewInstances() {
+        val state = stateOf(listOf(Photo(1, "old"), Photo(2, "old"), Photo(3, "old"))) { it.id }
+
+        state.reconcile(listOf(Photo(3, "new"), Photo(1, "new"), Photo(9, "new")))
+
+        state.selected shouldBe listOf(Photo(1, "new"), Photo(3, "new"))
+    }
+
+    @Test
+    fun reconcileDropsEverythingWhenNoneAvailable() {
+        val state = stateOf(listOf(1, 2))
+
+        state.reconcile(emptyList())
+
+        state.selected shouldBe emptyList()
+        state.inSelectionMode shouldBe false
+    }
+
+    @Test
+    fun reconcileWithEmptySelectionIsNoOp() {
+        val state = stateOf<Int>()
+        state.enableSelectionMode()
+
+        state.reconcile(listOf(1, 2))
+
+        state.selected shouldBe emptyList()
+        state.inSelectionMode shouldBe true
+    }
+
+    @Test
+    fun startDragSelectsItemAndTracksIndex() {
+        val state = stateOf<Int>()
+
+        state.startDrag(item = 7, index = 7)
+
+        state.selected shouldBe listOf(7)
+        state.dragState shouldBe DragState(7, 7)
+    }
+
+    @Test
+    fun whenDraggingOnlyRunsWhileDragging() {
+        val state = stateOf<Int>()
+        var calls = 0
+
+        state.whenDragging { calls++ }
+        calls shouldBe 0
+
+        state.startDrag(2, 2)
+        state.whenDragging { calls++ }
+        calls shouldBe 1
+
+        state.stopDrag()
+        state.whenDragging { calls++ }
+        calls shouldBe 1
+    }
+
+    @Test
+    fun updateDragMovesCurrentOnly() {
+        val state = stateOf<Int>()
+        state.startDrag(2, 2)
+
+        state.updateDrag(5)
+
+        state.dragState shouldBe DragState(2, 5)
+    }
+
+    @Test
+    fun stopDragResetsInitialAndAutoScroll() {
+        val state = stateOf<Int>()
+        state.startDrag(2, 2)
+        state.autoScrollSpeed.value = 12f
+
+        state.stopDrag()
+
+        state.dragState.isDragging shouldBe false
+        state.dragState.initial shouldBe DragState.None
+        state.autoScrollSpeed.value shouldBe 0f
+    }
+
+    @Test
+    fun secondaryConstructorStartsDragAtInitialIndex() {
+        val state = DragSelectState(LazyGridState(), initialIndex = 3, initialSelection = listOf(3))
+
+        state.dragState.initial shouldBe 3
+        state.selected shouldBe listOf(3)
+    }
+
+    @Test
+    fun equalityIsStructural() {
+        val grid = LazyGridState()
+        val selector: (Int) -> Any = { it }
+        val drag = DragState.create()
+        val a = DragSelectState(listOf(1), grid, selector, drag)
+        val b = DragSelectState(listOf(1), grid, selector, drag)
+
+        (a == b) shouldBe true
+        a.hashCode() shouldBe b.hashCode()
+    }
+}
