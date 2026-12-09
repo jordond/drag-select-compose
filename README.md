@@ -211,8 +211,7 @@ fun MyGrid(models: List<Model>) {
 }
 ```
 
-You can see a full basic example
-in [`BasicDragSelectPhotoGrid`](demo/android/src/main/kotlin/com/dragselectcompose/demo/BasicDragSelectPhotoGrid.kt).
+The [demo app](demo/kmm) shows the library in use.
 
 ## Extensions
 
@@ -248,8 +247,7 @@ fun MyGrid(models: List<Model>) {
 }
 ```
 
-You can see a full extensions example
-in [`ExtensionsDragSelectPhotoGrid`](demo/android/src/main/kotlin/com/dragselectcompose/demo/ExtensionsDragSelectPhotoGrid.kt).
+The [demo app](demo/kmm) shows the library in use.
 
 ## Wrapper
 
@@ -289,29 +287,18 @@ See the documentation for `LazyDragSelectVerticalGrid` and `SelectableItem` for 
 can customize.
 
 You can see a full example
-in [`LazyDragSelectPhotoGrid`](demo/android/src/main/kotlin/com/dragselectcompose/demo/LazyDragSelectPhotoGrid.kt)
+in [`PhotoGrid`](demo/kmm/shared/src/commonMain/kotlin/com/dragselectcompose/demo/PhotoGrid.kt).
 
 ## Demo
 
-To run a demo for the library you can look inside of `/demo` to see a standard Android application,
-and a Compose Multiplatform application.
-
-### Android Demo
-
-A demo app is included in the `:demo:android` module, run it by following these steps:
+The demo is a Compose Multiplatform app in `demo/kmm`, with Android, desktop, iOS and web targets.
 
 ```shell
 git clone git@github.com:jordond/drag-select-compose.git drag-select-compose
 cd drag-select-compose
-./gradlew assembleRelease
+./gradlew :demo:kmm:androidApp:installDebug   # Android
+./gradlew :demo:kmm:desktopApp:run            # Desktop
 ```
-
-Then install the `demo/android/build/outputs/apk/release/demo-release.apk` file on your device.
-
-### Multiplatform Demo
-
-The demo is inside of `:demo:kmm` module. In order to run it you should have the latest version of
-Android Studio installed.
 
 Check out [the README](demo/README.md) for more information.
 
