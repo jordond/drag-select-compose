@@ -18,7 +18,8 @@
       "dependencies",
       "security"
     ],
-    "minimumReleaseAge": null
+    "minimumReleaseAge": null,
+    "automerge": false
   },
   "customManagers": [
     {
@@ -130,6 +131,34 @@
       "automergeType": "pr",
       "automergeStrategy": "squash",
       "platformAutomerge": false
+    },
+    {
+      "description": "Anything on the Gradle plugin classpath or in the workflows runs in the publish pipeline next to the signing and Maven Central secrets, so it always needs a review.",
+      "matchManagers": ["github-actions", "gradle-wrapper"],
+      "automerge": false
+    },
+    {
+      "matchPackageNames": [
+        "androidx.compose.compiler{/,}**",
+        "com.google.devtools.ksp{/,}**",
+        "dev.drewhamilton.poko{/,}**",
+        "org.jetbrains.kotlin{/,}**",
+        "org.jetbrains.compose{/,}**",
+        "com.android.tools.build{/,}**",
+        "com.android.application{/,}**",
+        "com.android.kotlin.multiplatform.library{/,}**",
+        "org.jetbrains.dokka{/,}**",
+        "com.vanniktech{/,}**",
+        "com.diffplug{/,}**",
+        "com.pinterest.ktlint{/,}**",
+        "io.github.ben-manes.versions{/,}**",
+        "org.jetbrains.kotlinx.binary-compatibility-validator{/,}**",
+        "org.jetbrains.kotlinx:binary-compatibility-validator{/,}**",
+        "com.gradle{/,}**",
+        "org.gradle.toolchains{/,}**"
+      ],
+      "matchUpdateTypes": ["major", "minor", "patch", "digest", "pin", "pinDigest"],
+      "automerge": false
     },
     {
       "description": "0.x minors can break.",
