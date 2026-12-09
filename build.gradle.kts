@@ -7,17 +7,6 @@ plugins {
     alias(libs.plugins.poko) apply false
     alias(libs.plugins.dokka)
     alias(libs.plugins.versions)
-    alias(libs.plugins.binary.compatibility)
-}
-
-apiValidation {
-    ignoredProjects.addAll(
-        listOf(
-            "androidApp",
-            "desktopApp",
-            "shared",
-        ),
-    )
 }
 
 dokka {

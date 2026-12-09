@@ -1,0 +1,58 @@
+// Klib ABI Dump
+// Targets: [iosArm64, iosSimulatorArm64, js, wasmJs]
+// Rendering settings:
+// - Signature version: 2
+// - Show manifest properties: true
+// - Show declarations: true
+
+// Library unique name: <DragSelectCompose:core>
+final class <#A: kotlin/Any?> com.dragselectcompose.core/DragSelectState { // com.dragselectcompose.core/DragSelectState|null[0]
+    constructor <init>(androidx.compose.foundation.lazy.grid/LazyGridState, kotlin/Int, kotlin.collections/List<#A>) // com.dragselectcompose.core/DragSelectState.<init>|<init>(androidx.compose.foundation.lazy.grid.LazyGridState;kotlin.Int;kotlin.collections.List<1:0>){}[0]
+    constructor <init>(kotlin.collections/List<#A>, androidx.compose.foundation.lazy.grid/LazyGridState, kotlin/Function1<#A, kotlin/Any>, com.dragselectcompose.core/DragState) // com.dragselectcompose.core/DragSelectState.<init>|<init>(kotlin.collections.List<1:0>;androidx.compose.foundation.lazy.grid.LazyGridState;kotlin.Function1<1:0,kotlin.Any>;com.dragselectcompose.core.DragState){}[0]
+
+    final val gridState // com.dragselectcompose.core/DragSelectState.gridState|{}gridState[0]
+        final fun <get-gridState>(): androidx.compose.foundation.lazy.grid/LazyGridState // com.dragselectcompose.core/DragSelectState.gridState.<get-gridState>|<get-gridState>(){}[0]
+    final val inSelectionMode // com.dragselectcompose.core/DragSelectState.inSelectionMode|{}inSelectionMode[0]
+        final fun <get-inSelectionMode>(): kotlin/Boolean // com.dragselectcompose.core/DragSelectState.inSelectionMode.<get-inSelectionMode>|<get-inSelectionMode>(){}[0]
+    final val selected // com.dragselectcompose.core/DragSelectState.selected|{}selected[0]
+        final fun <get-selected>(): kotlin.collections/List<#A> // com.dragselectcompose.core/DragSelectState.selected.<get-selected>|<get-selected>(){}[0]
+
+    final fun addSelected(#A) // com.dragselectcompose.core/DragSelectState.addSelected|addSelected(1:0){}[0]
+    final fun clear() // com.dragselectcompose.core/DragSelectState.clear|clear(){}[0]
+    final fun disableSelectionMode() // com.dragselectcompose.core/DragSelectState.disableSelectionMode|disableSelectionMode(){}[0]
+    final fun enableSelectionMode() // com.dragselectcompose.core/DragSelectState.enableSelectionMode|enableSelectionMode(){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // com.dragselectcompose.core/DragSelectState.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // com.dragselectcompose.core/DragSelectState.hashCode|hashCode(){}[0]
+    final fun isSelected(#A): kotlin/Boolean // com.dragselectcompose.core/DragSelectState.isSelected|isSelected(1:0){}[0]
+    final fun reconcile(kotlin.collections/List<#A>) // com.dragselectcompose.core/DragSelectState.reconcile|reconcile(kotlin.collections.List<1:0>){}[0]
+    final fun removeSelected(#A) // com.dragselectcompose.core/DragSelectState.removeSelected|removeSelected(1:0){}[0]
+    final fun toString(): kotlin/String // com.dragselectcompose.core/DragSelectState.toString|toString(){}[0]
+    final fun toggleSelectionMode() // com.dragselectcompose.core/DragSelectState.toggleSelectionMode|toggleSelectionMode(){}[0]
+    final fun updateSelected(kotlin.collections/List<#A>) // com.dragselectcompose.core/DragSelectState.updateSelected|updateSelected(kotlin.collections.List<1:0>){}[0]
+}
+
+final class com.dragselectcompose.core/DragState { // com.dragselectcompose.core/DragState|null[0]
+    constructor <init>(kotlin/Int, kotlin/Int) // com.dragselectcompose.core/DragState.<init>|<init>(kotlin.Int;kotlin.Int){}[0]
+
+    final fun equals(kotlin/Any?): kotlin/Boolean // com.dragselectcompose.core/DragState.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // com.dragselectcompose.core/DragState.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // com.dragselectcompose.core/DragState.toString|toString(){}[0]
+}
+
+final object com.dragselectcompose.core/GridDragSelectDefaults { // com.dragselectcompose.core/GridDragSelectDefaults|null[0]
+    final val autoScrollThreshold // com.dragselectcompose.core/GridDragSelectDefaults.autoScrollThreshold|{}autoScrollThreshold[0]
+        final fun <get-autoScrollThreshold>(androidx.compose.runtime/Composer?, kotlin/Int): kotlin/Float // com.dragselectcompose.core/GridDragSelectDefaults.autoScrollThreshold.<get-autoScrollThreshold>|<get-autoScrollThreshold>(androidx.compose.runtime.Composer?;kotlin.Int){}[0]
+    final val hapticsFeedback // com.dragselectcompose.core/GridDragSelectDefaults.hapticsFeedback|{}hapticsFeedback[0]
+        final fun <get-hapticsFeedback>(androidx.compose.runtime/Composer?, kotlin/Int): androidx.compose.ui.hapticfeedback/HapticFeedback // com.dragselectcompose.core/GridDragSelectDefaults.hapticsFeedback.<get-hapticsFeedback>|<get-hapticsFeedback>(androidx.compose.runtime.Composer?;kotlin.Int){}[0]
+}
+
+final val com.dragselectcompose.core/com_dragselectcompose_core_DragSelectState$stableprop // com.dragselectcompose.core/com_dragselectcompose_core_DragSelectState$stableprop|#static{}com_dragselectcompose_core_DragSelectState$stableprop[0]
+final val com.dragselectcompose.core/com_dragselectcompose_core_DragState$stableprop // com.dragselectcompose.core/com_dragselectcompose_core_DragState$stableprop|#static{}com_dragselectcompose_core_DragState$stableprop[0]
+final val com.dragselectcompose.core/com_dragselectcompose_core_GridDragSelectDefaults$stableprop // com.dragselectcompose.core/com_dragselectcompose_core_GridDragSelectDefaults$stableprop|#static{}com_dragselectcompose_core_GridDragSelectDefaults$stableprop[0]
+
+final fun <#A: kotlin/Any?> (androidx.compose.ui/Modifier).com.dragselectcompose.core/gridDragSelect(kotlin.collections/List<#A>, com.dragselectcompose.core/DragSelectState<#A>, kotlin/Boolean = ..., kotlin/Float? = ..., kotlin/Boolean = ..., androidx.compose.ui.hapticfeedback/HapticFeedback? = ...): androidx.compose.ui/Modifier // com.dragselectcompose.core/gridDragSelect|gridDragSelect@androidx.compose.ui.Modifier(kotlin.collections.List<0:0>;com.dragselectcompose.core.DragSelectState<0:0>;kotlin.Boolean;kotlin.Float?;kotlin.Boolean;androidx.compose.ui.hapticfeedback.HapticFeedback?){0§<kotlin.Any?>}[0]
+final fun <#A: kotlin/Any?> com.dragselectcompose.core/rememberDragSelectState(androidx.compose.foundation.lazy.grid/LazyGridState?, kotlin.collections/List<#A>?, androidx.compose.runtime/Composer?, kotlin/Int, kotlin/Int): com.dragselectcompose.core/DragSelectState<#A> // com.dragselectcompose.core/rememberDragSelectState|rememberDragSelectState(androidx.compose.foundation.lazy.grid.LazyGridState?;kotlin.collections.List<0:0>?;androidx.compose.runtime.Composer?;kotlin.Int;kotlin.Int){0§<kotlin.Any?>}[0]
+final fun <#A: kotlin/Any?> com.dragselectcompose.core/rememberDragSelectState(kotlin/Function1<#A, kotlin/Any>?, androidx.compose.foundation.lazy.grid/LazyGridState?, kotlin.collections/List<#A>?, androidx.compose.runtime/Composer?, kotlin/Int, kotlin/Int): com.dragselectcompose.core/DragSelectState<#A> // com.dragselectcompose.core/rememberDragSelectState|rememberDragSelectState(kotlin.Function1<0:0,kotlin.Any>?;androidx.compose.foundation.lazy.grid.LazyGridState?;kotlin.collections.List<0:0>?;androidx.compose.runtime.Composer?;kotlin.Int;kotlin.Int){0§<kotlin.Any?>}[0]
+final fun com.dragselectcompose.core/com_dragselectcompose_core_DragSelectState$stableprop_getter(): kotlin/Int // com.dragselectcompose.core/com_dragselectcompose_core_DragSelectState$stableprop_getter|com_dragselectcompose_core_DragSelectState$stableprop_getter(){}[0]
+final fun com.dragselectcompose.core/com_dragselectcompose_core_DragState$stableprop_getter(): kotlin/Int // com.dragselectcompose.core/com_dragselectcompose_core_DragState$stableprop_getter|com_dragselectcompose_core_DragState$stableprop_getter(){}[0]
+final fun com.dragselectcompose.core/com_dragselectcompose_core_GridDragSelectDefaults$stableprop_getter(): kotlin/Int // com.dragselectcompose.core/com_dragselectcompose_core_GridDragSelectDefaults$stableprop_getter|com_dragselectcompose_core_GridDragSelectDefaults$stableprop_getter(){}[0]

@@ -13,7 +13,6 @@ material-icons = "1.7.3"
 appcompat = "1.8.0"
 coil = "3.7.0"
 ktor = "3.6.2"
-binary-compatibility = "0.18.2"
 publish = "0.37.0"
 poko = "0.23.2"
 
@@ -57,5 +56,4 @@ android-application = { id = "com.android.application", version.ref = "agp" }
 android-library = { id = "com.android.kotlin.multiplatform.library", version.ref = "agp" }
 dokka = { id = "org.jetbrains.dokka", version.ref = "dokka" }
 versions = { id = "io.github.ben-manes.versions", version.ref = "versions" }
-binary-compatibility = { id = "org.jetbrains.kotlinx.binary-compatibility-validator", version.ref = "binary-compatibility" }
 poko = { id = "dev.drewhamilton.poko", version.ref = "poko" }

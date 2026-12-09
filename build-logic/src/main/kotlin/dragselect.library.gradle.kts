@@ -1,4 +1,5 @@
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+import org.jetbrains.kotlin.gradle.dsl.abi.ExperimentalAbiValidation
 
 plugins {
     id("org.jetbrains.kotlin.multiplatform")
@@ -11,9 +12,18 @@ plugins {
 
 val libs: VersionCatalog = the<VersionCatalogsExtension>().named("libs")
 
+@OptIn(ExperimentalAbiValidation::class)
 kotlin {
     applyDefaultHierarchyTemplate()
     explicitApi()
+
+    abiValidation {
+        filters {
+            exclude {
+                byNames.add("**.ComposableSingletons.**")
+            }
+        }
+    }
 
     android {
         compileSdk {
