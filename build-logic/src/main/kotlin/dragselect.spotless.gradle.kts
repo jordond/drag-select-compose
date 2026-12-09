@@ -10,15 +10,20 @@ val editorConfig: File =
         .asFile
 
 extensions.configure<SpotlessExtension> {
-    kotlin {
-        target("src/**/*.kt")
-        targetExclude("**/build/**")
-        ktlint(ktlintVersion).setEditorConfigPath(editorConfig)
+    // The root project has no sources of its own.
+    if (layout.projectDirectory
+            .dir("src")
+            .asFile
+            .exists()
+    ) {
+        kotlin {
+            target("src/**/*.kt")
+            ktlint(ktlintVersion).setEditorConfigPath(editorConfig)
+        }
     }
 
     kotlinGradle {
         target("*.gradle.kts")
-        targetExclude("**/build/**")
         ktlint(ktlintVersion).setEditorConfigPath(editorConfig)
     }
 }
