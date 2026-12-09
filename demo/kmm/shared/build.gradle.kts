@@ -19,7 +19,12 @@ kotlin {
                     libs.versions.sdk.compile
                         .get()
                         .toInt(),
-                ) { minorApiLevel = 1 }
+                ) {
+                    minorApiLevel =
+                        libs.versions.sdk.minor.api
+                            .get()
+                            .toInt()
+                }
         }
         namespace = "com.dragselectcompose.demo"
         minSdk =

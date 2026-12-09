@@ -1,6 +1,7 @@
 [versions]
 sdk-target = "37"
 sdk-compile = "37"
+sdk-minor-api = "1"
 sdk-min = "24"
 agp = "9.4.1"
 kotlin = "2.5.0"

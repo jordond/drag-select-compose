@@ -41,7 +41,12 @@ kotlin {
                         .requiredVersion
                         .toInt(),
                 ) {
-                    minorApiLevel = 1
+                    minorApiLevel =
+                        libs
+                            .findVersion("sdk-minor-api")
+                            .get()
+                            .requiredVersion
+                            .toInt()
                 }
         }
         minSdk =
