@@ -96,3 +96,9 @@ kotlin {
 tasks.matching { it.name.startsWith("checkComposeUiTestConfigurationFor") }.configureEach {
     enabled = false
 }
+
+dokka {
+    dokkaSourceSets.configureEach {
+        includes.from("Module.md")
+    }
+}

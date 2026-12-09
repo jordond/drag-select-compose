@@ -1,0 +1,7 @@
+# Module grid
+
+Ready-made drag select grid composables built on `:core` and `:extensions`.
+
+- `LazyDragSelectVerticalGrid` and `LazyDragSelectHorizontalGrid` are drop-in replacements for the lazy grids.
+- `LazyDragSelectGridScope` and `LazyDragSelectGridItemScope` provide the item DSL and selection state to each item.
+- `IndicatorIcon`, `SelectedIcon` and `UnselectedIcon` draw selection indicators, and `AnimateSelectionOptions` configures the selection animation.
