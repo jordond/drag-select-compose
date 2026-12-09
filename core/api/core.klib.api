@@ -6,6 +6,10 @@
 // - Show declarations: true
 
 // Library unique name: <DragSelectCompose:core>
+open annotation class com.dragselectcompose.core/InternalDragSelectApi : kotlin/Annotation { // com.dragselectcompose.core/InternalDragSelectApi|null[0]
+    constructor <init>() // com.dragselectcompose.core/InternalDragSelectApi.<init>|<init>(){}[0]
+}
+
 final class <#A: kotlin/Any?> com.dragselectcompose.core/DragSelectState { // com.dragselectcompose.core/DragSelectState|null[0]
     constructor <init>(androidx.compose.foundation.lazy.grid/LazyGridState, kotlin/Int, kotlin.collections/List<#A>) // com.dragselectcompose.core/DragSelectState.<init>|<init>(androidx.compose.foundation.lazy.grid.LazyGridState;kotlin.Int;kotlin.collections.List<1:0>){}[0]
     constructor <init>(kotlin.collections/List<#A>, androidx.compose.foundation.lazy.grid/LazyGridState, kotlin/Function1<#A, kotlin/Any>, com.dragselectcompose.core/DragState) // com.dragselectcompose.core/DragSelectState.<init>|<init>(kotlin.collections.List<1:0>;androidx.compose.foundation.lazy.grid.LazyGridState;kotlin.Function1<1:0,kotlin.Any>;com.dragselectcompose.core.DragState){}[0]

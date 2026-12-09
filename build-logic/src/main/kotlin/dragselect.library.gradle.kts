@@ -20,9 +20,14 @@ kotlin {
     abiValidation {
         filters {
             exclude {
+                annotatedWith.add("com.dragselectcompose.core.InternalDragSelectApi")
                 byNames.add("**.ComposableSingletons.**")
             }
         }
+    }
+
+    compilerOptions {
+        optIn.add("com.dragselectcompose.core.InternalDragSelectApi")
     }
 
     android {
