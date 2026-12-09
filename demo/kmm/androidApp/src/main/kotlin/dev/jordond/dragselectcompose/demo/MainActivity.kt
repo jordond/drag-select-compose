@@ -6,7 +6,6 @@ import androidx.appcompat.app.AppCompatActivity
 import com.dragselectcompose.demo.MainView
 
 class MainActivity : AppCompatActivity() {
-
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 

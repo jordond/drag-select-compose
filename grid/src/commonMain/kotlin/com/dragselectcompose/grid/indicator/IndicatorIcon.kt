@@ -89,25 +89,36 @@ public fun LazyDragSelectGridItemScope<*>.IndicatorIcon(
         imageVector = icon,
         tint = tint,
         contentDescription = contentDescription,
-        modifier = modifier
-            .padding(padding)
-            .border(border, backgroundColor, shape)
-            .clip(shape)
-            .background(backgroundColor)
+        modifier =
+            modifier
+                .padding(padding)
+                .border(border, backgroundColor, shape)
+                .clip(shape)
+                .background(backgroundColor),
     )
 }
 
-private fun Modifier.border(width: Dp?, color: Color?, shape: Shape?): Modifier {
-    return if (width == null || color == null || shape == null) this
-    else then(Modifier.border(width, color, shape))
-}
+private fun Modifier.border(
+    width: Dp?,
+    color: Color?,
+    shape: Shape?,
+): Modifier =
+    if (width == null || color == null || shape == null) {
+        this
+    } else {
+        then(Modifier.border(width, color, shape))
+    }
 
-private fun Modifier.clip(shape: Shape?): Modifier {
-    return if (shape == null) this
-    else then(Modifier.clip(shape))
-}
+private fun Modifier.clip(shape: Shape?): Modifier =
+    if (shape == null) {
+        this
+    } else {
+        then(Modifier.clip(shape))
+    }
 
-private fun Modifier.background(color: Color?): Modifier {
-    return if (color == null) this
-    else then(Modifier.background(color))
-}
+private fun Modifier.background(color: Color?): Modifier =
+    if (color == null) {
+        this
+    } else {
+        then(Modifier.background(color))
+    }

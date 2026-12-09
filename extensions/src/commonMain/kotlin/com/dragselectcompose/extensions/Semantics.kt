@@ -21,9 +21,10 @@ public fun <Item> Modifier.dragSelectSemantics(
     dragSelectState: DragSelectState<Item>,
     item: Item,
     label: String = DEFAULT_LABEL,
-): Modifier = dragSelectSemantics(dragSelectState, label) {
-    dragSelectState.addSelected(item)
-}
+): Modifier =
+    dragSelectSemantics(dragSelectState, label) {
+        dragSelectState.addSelected(item)
+    }
 
 /**
  * Adds a long click semantics to the modifier.
@@ -50,13 +51,14 @@ public fun Modifier.dragSelectSemantics(
     inSelectionMode: Boolean,
     label: String = DEFAULT_LABEL,
     onLongClick: () -> Unit,
-): Modifier = then(
-    Modifier.semantics {
-        if (!inSelectionMode) {
-            onLongClick(label = label) {
-                onLongClick()
-                true
+): Modifier =
+    then(
+        Modifier.semantics {
+            if (!inSelectionMode) {
+                onLongClick(label = label) {
+                    onLongClick()
+                    true
+                }
             }
-        }
-    },
-)
+        },
+    )

@@ -56,55 +56,60 @@ public fun <Item> Modifier.gridDragSelect(
     autoScrollThreshold: Float? = null,
     enableHaptics: Boolean = true,
     hapticFeedback: HapticFeedback? = null,
-): Modifier = composed {
-    val scrollThreshold: Float = autoScrollThreshold ?: GridDragSelectDefaults.autoScrollThreshold
-    if (enableAutoScroll) {
-        LaunchedEffect(state.autoScrollSpeed.value) {
-            if (state.autoScrollSpeed.value == 0f) return@LaunchedEffect
+): Modifier =
+    composed {
+        val scrollThreshold: Float = autoScrollThreshold ?: GridDragSelectDefaults.autoScrollThreshold
+        if (enableAutoScroll) {
+            LaunchedEffect(state.autoScrollSpeed.value) {
+                if (state.autoScrollSpeed.value == 0f) return@LaunchedEffect
 
-            while (isActive) {
-                state.gridState.scrollBy(state.autoScrollSpeed.value)
-                delay(10)
+                while (isActive) {
+                    state.gridState.scrollBy(state.autoScrollSpeed.value)
+                    delay(10)
+                }
             }
         }
-    }
 
-    val haptics: HapticFeedback? =
-        if (!enableHaptics) null
-        else hapticFeedback ?: GridDragSelectDefaults.hapticsFeedback
+        val haptics: HapticFeedback? =
+            if (!enableHaptics) {
+                null
+            } else {
+                hapticFeedback ?: GridDragSelectDefaults.hapticsFeedback
+            }
 
-    val currentItems by rememberUpdatedState(items)
+        val currentItems by rememberUpdatedState(items)
 
-    pointerInput(Unit) {
-        detectDragGesturesAfterLongPress(
-            onDragStart = { offset ->
-                state.gridState.itemIndexAtPosition(offset)?.let { startIndex ->
-                    val item = currentItems.getOrNull(startIndex)
-                    if (item != null && state.selected.contains(item).not()) {
-                        haptics?.performHapticFeedback(HapticFeedbackType.LongPress)
-                        state.startDrag(item, startIndex)
+        pointerInput(Unit) {
+            detectDragGesturesAfterLongPress(
+                onDragStart = { offset ->
+                    state.gridState.itemIndexAtPosition(offset)?.let { startIndex ->
+                        val item = currentItems.getOrNull(startIndex)
+                        if (item != null && state.selected.contains(item).not()) {
+                            haptics?.performHapticFeedback(HapticFeedbackType.LongPress)
+                            state.startDrag(item, startIndex)
+                        }
                     }
-                }
-            },
-            onDragCancel = state::stopDrag,
-            onDragEnd = state::stopDrag,
-            onDrag = { change, _ ->
-                state.whenDragging { dragState ->
-                    autoScrollSpeed.value = gridState.calculateScrollSpeed(change, scrollThreshold)
+                },
+                onDragCancel = state::stopDrag,
+                onDragEnd = state::stopDrag,
+                onDrag = { change, _ ->
+                    state.whenDragging { dragState ->
+                        autoScrollSpeed.value = gridState.calculateScrollSpeed(change, scrollThreshold)
 
-                    val itemPosition = gridState.getItemPosition(change.position)
-                        ?: return@whenDragging
+                        val itemPosition =
+                            gridState.getItemPosition(change.position)
+                                ?: return@whenDragging
 
-                    val newSelection =
-                        currentItems.getSelectedItems(itemPosition, dragState, state::isSelected)
+                        val newSelection =
+                            currentItems.getSelectedItems(itemPosition, dragState, state::isSelected)
 
-                    updateDrag(current = itemPosition)
-                    updateSelected(newSelection)
-                }
-            },
-        )
+                        updateDrag(current = itemPosition)
+                        updateSelected(newSelection)
+                    }
+                },
+            )
+        }
     }
-}
 
 /**
  * Calculates the auto-scroll speed based on the current drag position.
@@ -134,9 +139,10 @@ private fun LazyGridState.calculateScrollSpeed(
  * @return The index of the item that was hit by the drag.
  */
 private fun LazyGridState.itemIndexAtPosition(hitPoint: Offset): Int? {
-    val found = layoutInfo.visibleItemsInfo.find { itemInfo ->
-        itemInfo.size.toIntRect().contains(hitPoint.round() - itemInfo.offset)
-    }
+    val found =
+        layoutInfo.visibleItemsInfo.find { itemInfo ->
+            itemInfo.size.toIntRect().contains(hitPoint.round() - itemInfo.offset)
+        }
 
     return found?.index
 }
@@ -148,10 +154,9 @@ private fun LazyGridState.itemIndexAtPosition(hitPoint: Offset): Int? {
  * @return The index of the item that was hit by the drag, or the index of the last item if the
  * drag has gone past the last item.
  */
-private fun LazyGridState.getItemPosition(hitPoint: Offset): Int? {
-    return itemIndexAtPosition(hitPoint)
+private fun LazyGridState.getItemPosition(hitPoint: Offset): Int? =
+    itemIndexAtPosition(hitPoint)
         ?: if (isPastLastItem(hitPoint)) layoutInfo.totalItemsCount - 1 else null
-}
 
 /**
  * Determines if the drag has gone past the last item in the list.
@@ -161,9 +166,11 @@ private fun LazyGridState.getItemPosition(hitPoint: Offset): Int? {
  */
 private fun LazyGridState.isPastLastItem(hitPoint: Offset): Boolean {
     // Get the last item in the list
-    val lastItem = layoutInfo.visibleItemsInfo.lastOrNull()
-        ?.takeIf { it.index == layoutInfo.totalItemsCount - 1 }
-        ?: return false
+    val lastItem =
+        layoutInfo.visibleItemsInfo
+            .lastOrNull()
+            ?.takeIf { it.index == layoutInfo.totalItemsCount - 1 }
+            ?: return false
 
     // Determine if we have dragged past the last item in the list
     return hitPoint.y > lastItem.offset.y

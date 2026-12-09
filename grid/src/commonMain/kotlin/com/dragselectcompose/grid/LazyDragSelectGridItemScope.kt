@@ -44,7 +44,6 @@ public class LazyDragSelectGridItemScope<Item>(
     private val state: DragSelectState<Item>,
     private val lazyGridItemScope: LazyGridItemScope,
 ) {
-
     /**
      * A Composable that provides selectable support for the [content].
      *
@@ -78,17 +77,21 @@ public class LazyDragSelectGridItemScope<Item>(
 
         // Add the semantics and toggleable item modifier to the content.
         Box(
-            modifier = modifier
-                .dragSelectToggleableItem(
-                    state = state,
-                    item = item,
-                    semanticsLabel = semanticsLabel,
-                    interactionSource = interactionSource,
-                ),
+            modifier =
+                modifier
+                    .dragSelectToggleableItem(
+                        state = state,
+                        item = item,
+                        semanticsLabel = semanticsLabel,
+                        interactionSource = interactionSource,
+                    ),
         ) {
             val contentModifier =
-                if (!animateSelection) Modifier
-                else Modifier.animateSelection(selected, animateSelectionOptions)
+                if (!animateSelection) {
+                    Modifier
+                } else {
+                    Modifier.animateSelection(selected, animateSelectionOptions)
+                }
 
             // Animate the padding and shape when `animateSelection` is true.
             Box(
@@ -121,12 +124,13 @@ public class LazyDragSelectGridItemScope<Item>(
         placementSpec: FiniteAnimationSpec<IntOffset>? =
             spring(
                 stiffness = Spring.StiffnessMediumLow,
-                visibilityThreshold = IntOffset.VisibilityThreshold
+                visibilityThreshold = IntOffset.VisibilityThreshold,
             ),
         fadeOutSpec: FiniteAnimationSpec<Float>? = spring(stiffness = Spring.StiffnessMediumLow),
-    ): Modifier = lazyGridItemScope.run {
-        this@animateItem.animateItem(fadeInSpec, placementSpec, fadeOutSpec)
-    }
+    ): Modifier =
+        lazyGridItemScope.run {
+            this@animateItem.animateItem(fadeInSpec, placementSpec, fadeOutSpec)
+        }
 
     /**
      * Animate the padding and shape when [selected] changes value.
@@ -137,22 +141,22 @@ public class LazyDragSelectGridItemScope<Item>(
     private fun Modifier.animateSelection(
         selected: Boolean,
         options: AnimateSelectionOptions = AnimateSelectionDefaults.Default,
-    ): Modifier = composed {
-        val transition = updateTransition(selected, label = "selected")
-        val padding by transition.animateDp(label = "padding") { selected ->
-            if (selected) options.padding else 0.dp
-        }
-        val roundedCornerShape by transition.animateDp(label = "corner") { selected ->
-            if (selected) options.cornerRadius else 0.dp
-        }
+    ): Modifier =
+        composed {
+            val transition = updateTransition(selected, label = "selected")
+            val padding by transition.animateDp(label = "padding") { selected ->
+                if (selected) options.padding else 0.dp
+            }
+            val roundedCornerShape by transition.animateDp(label = "corner") { selected ->
+                if (selected) options.cornerRadius else 0.dp
+            }
 
-        this
-            .padding(padding)
-            .clip(RoundedCornerShape(roundedCornerShape))
-    }
+            this
+                .padding(padding)
+                .clip(RoundedCornerShape(roundedCornerShape))
+        }
 
     private companion object {
-
         private const val DEFAULT_LABEL = "Select"
     }
 }

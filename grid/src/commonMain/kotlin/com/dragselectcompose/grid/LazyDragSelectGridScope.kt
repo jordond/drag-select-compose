@@ -15,7 +15,6 @@ import com.dragselectcompose.core.DragSelectState
  */
 @LazyGridScopeMarker
 public interface LazyDragSelectGridScope<Item> {
-
     /**
      * Adds a single item to the scope.
      *
@@ -88,7 +87,6 @@ internal class DefaultLazyDragSelectGridScope<Item>(
     private val items: List<Item>,
     private val stateProvider: () -> DragSelectState<Item>,
 ) : LazyDragSelectGridScope<Item> {
-
     /**
      * Adds a single item to the scope.
      *
@@ -102,10 +100,11 @@ internal class DefaultLazyDragSelectGridScope<Item>(
         content: @Composable (LazyDragSelectGridItemScope<Item>.() -> Unit),
     ) {
         gridScope.item(key, span, contentType) {
-            val scope = LazyDragSelectGridItemScope(
-                state = this@DefaultLazyDragSelectGridScope.stateProvider(),
-                lazyGridItemScope = this,
-            )
+            val scope =
+                LazyDragSelectGridItemScope(
+                    state = this@DefaultLazyDragSelectGridScope.stateProvider(),
+                    lazyGridItemScope = this,
+                )
             content(scope)
         }
     }
@@ -126,16 +125,19 @@ internal class DefaultLazyDragSelectGridScope<Item>(
         gridScope.items(
             count = items.size,
             key = if (key != null) { index -> key(items[index]) } else null,
-            span = if (span == null) null
-            else {
-                { span(items[it]) }
-            },
-            contentType = { index -> contentType(items[index]) }
+            span =
+                if (span == null) {
+                    null
+                } else {
+                    { span(items[it]) }
+                },
+            contentType = { index -> contentType(items[index]) },
         ) { index ->
-            val scope = LazyDragSelectGridItemScope(
-                state = this@DefaultLazyDragSelectGridScope.stateProvider(),
-                lazyGridItemScope = this,
-            )
+            val scope =
+                LazyDragSelectGridItemScope(
+                    state = this@DefaultLazyDragSelectGridScope.stateProvider(),
+                    lazyGridItemScope = this,
+                )
             itemContent(scope, items[index])
         }
     }
@@ -153,10 +155,11 @@ internal class DefaultLazyDragSelectGridScope<Item>(
             span = span,
             contentType = contentType,
         ) { index, item ->
-            val scope = LazyDragSelectGridItemScope(
-                state = this@DefaultLazyDragSelectGridScope.stateProvider(),
-                lazyGridItemScope = this,
-            )
+            val scope =
+                LazyDragSelectGridItemScope(
+                    state = this@DefaultLazyDragSelectGridScope.stateProvider(),
+                    lazyGridItemScope = this,
+                )
             itemContent(scope, index, item)
         }
     }

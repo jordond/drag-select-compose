@@ -22,15 +22,18 @@ public fun <Item> Modifier.dragSelectToggleable(
     state: DragSelectState<Item>,
     item: Item,
     interactionSource: MutableInteractionSource? = null,
-): Modifier = dragSelectToggleable(
-    inSelectionMode = state.inSelectionMode,
-    selected = state.selected.contains(item),
-    interactionSource = interactionSource,
-) { toggled ->
-    if (toggled) state.addSelected(item)
-    else state.removeSelected(item)
-}
-
+): Modifier =
+    dragSelectToggleable(
+        inSelectionMode = state.inSelectionMode,
+        selected = state.selected.contains(item),
+        interactionSource = interactionSource,
+    ) { toggled ->
+        if (toggled) {
+            state.addSelected(item)
+        } else {
+            state.removeSelected(item)
+        }
+    }
 
 /**
  * A toggleable modifier that is only enabled when [inSelectionMode] is true.
@@ -48,16 +51,20 @@ public fun Modifier.dragSelectToggleable(
     selected: Boolean,
     interactionSource: MutableInteractionSource? = null,
     onToggle: (toggled: Boolean) -> Unit,
-): Modifier = composed {
-    val interaction = interactionSource ?: remember { MutableInteractionSource() }
+): Modifier =
+    composed {
+        val interaction = interactionSource ?: remember { MutableInteractionSource() }
 
-    if (!inSelectionMode) Modifier
-    else then(
-        Modifier.toggleable(
-            value = selected,
-            interactionSource = interaction,
-            indication = null,
-            onValueChange = onToggle
-        ),
-    )
-}
+        if (!inSelectionMode) {
+            Modifier
+        } else {
+            then(
+                Modifier.toggleable(
+                    value = selected,
+                    interactionSource = interaction,
+                    indication = null,
+                    onValueChange = onToggle,
+                ),
+            )
+        }
+    }

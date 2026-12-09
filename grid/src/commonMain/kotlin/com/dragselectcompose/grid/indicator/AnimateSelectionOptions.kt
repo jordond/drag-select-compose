@@ -20,7 +20,6 @@ public class AnimateSelectionOptions internal constructor(
  * Default values for [AnimateSelectionOptions].
  */
 public object AnimateSelectionDefaults {
-
     private val Padding: Dp = 10.dp
     private val CornerRadius: Dp = 16.dp
 

@@ -80,7 +80,6 @@ public class DragSelectState<Item>(
     internal val compareSelector: (Item) -> Any,
     internal var dragState: DragState,
 ) {
-
     /**
      * A state object that can be hoisted to control and observe selected items.
      *
@@ -121,12 +120,10 @@ public class DragSelectState<Item>(
     internal val autoScrollSpeed = mutableStateOf(0f)
 
     /**
-     * Will only invoke [block] if the initial index is not [DragState.None].
+     * Will only invoke [block] if the initial index is not [DragState.NONE].
      * Meaning we are in selection mode.
      */
-    internal fun whenDragging(
-        block: DragSelectState<Item>.(dragState: DragState) -> Unit,
-    ) {
+    internal fun whenDragging(block: DragSelectState<Item>.(dragState: DragState) -> Unit) {
         if (dragState.isDragging) {
             block(this, dragState)
         }
@@ -136,7 +133,10 @@ public class DragSelectState<Item>(
         dragState = dragState.copy(current = current)
     }
 
-    internal fun startDrag(item: Item, index: Int) {
+    internal fun startDrag(
+        item: Item,
+        index: Int,
+    ) {
         dragState = DragState(initial = index, current = index)
         addSelected(item)
     }
@@ -162,8 +162,11 @@ public class DragSelectState<Item>(
      * Toggle the selection mode.
      */
     public fun toggleSelectionMode() {
-        if (inSelectionMode) disableSelectionMode()
-        else enableSelectionMode()
+        if (inSelectionMode) {
+            disableSelectionMode()
+        } else {
+            enableSelectionMode()
+        }
     }
 
     /**
@@ -172,8 +175,9 @@ public class DragSelectState<Item>(
      * @param[item] The item to check.
      * @return Whether or not the item is selected.
      */
-    public fun isSelected(item: Item): Boolean = selectedState
-        .find { compareSelector(it) == compareSelector(item) } != null
+    public fun isSelected(item: Item): Boolean =
+        selectedState
+            .find { compareSelector(it) == compareSelector(item) } != null
 
     /**
      * Updates the selected items.
@@ -207,9 +211,10 @@ public class DragSelectState<Item>(
         if (selectedState.isEmpty()) return
 
         val availableByKey = availableItems.associateBy { compareSelector(it) }
-        val newSelection = selectedState
-            .mapNotNull { oldItem -> availableByKey[compareSelector(oldItem)] }
-            .distinctBy { compareSelector(it) }
+        val newSelection =
+            selectedState
+                .mapNotNull { oldItem -> availableByKey[compareSelector(oldItem)] }
+                .distinctBy { compareSelector(it) }
         updateSelected(newSelection)
     }
 
@@ -251,7 +256,7 @@ public class DragSelectState<Item>(
      * Resets the drag state.
      */
     internal fun stopDrag() {
-        dragState = dragState.copy(initial = DragState.None)
+        dragState = dragState.copy(initial = DragState.NONE)
         autoScrollSpeed.value = 0f
     }
 }
