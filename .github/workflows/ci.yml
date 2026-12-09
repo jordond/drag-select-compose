@@ -39,8 +39,11 @@ jobs:
         with:
           cache-provider: basic
 
-      - name: Binary Compatibility Validation
-        run: ./gradlew apiCheck --scan
+      - name: ABI Validation
+        run: ./gradlew checkKotlinAbi --scan
+
+      - name: Formatting
+        run: ./gradlew spotlessCheck --scan
 
       - name: Lint
         run: ./gradlew lint --scan
