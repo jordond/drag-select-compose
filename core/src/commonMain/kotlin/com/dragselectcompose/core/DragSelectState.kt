@@ -85,7 +85,6 @@ public class DragSelectState<Item>(
      *
      * In most cases, this will be created via [rememberDragSelectState].
      *
-     * @param[Item] The type of the items in the list.
      * @param[gridState] The [LazyGridState] that will be used to control the items in the grid.
      * @param[initialIndex] The initial index of the item that was long pressed.
      * @param[initialSelection] The initial selection of items.
