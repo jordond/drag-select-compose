@@ -2,9 +2,11 @@ package com.dragselectcompose.core
 
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.gestures.scrollBy
+import androidx.compose.foundation.lazy.grid.LazyGridItemInfo
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
@@ -57,6 +59,126 @@ public fun <Item> Modifier.gridDragSelect(
     enableHaptics: Boolean = true,
     hapticFeedback: HapticFeedback? = null,
 ): Modifier =
+    gridDragSelectImpl(
+        items = items,
+        state = state,
+        enableAutoScroll = enableAutoScroll,
+        autoScrollThreshold = autoScrollThreshold,
+        enableHaptics = enableHaptics,
+        hapticFeedback = hapticFeedback,
+        resolveIndex = { info -> info.index },
+    )
+
+/**
+ * A [Modifier] that enables drag selection for a [LazyGridState] whose content has items that are
+ * not part of [items], such as headers or footers.
+ *
+ * Pass the same [key] that is given to the grid's `items(key = ...)` call. A hit on a grid item is
+ * mapped to its position in [items] by looking up the item's key. Grid items whose key is not
+ * produced by [key], like a header added with `item(key = "header")`, are ignored and can not
+ * start or extend a selection.
+ *
+ * Example usage:
+ *
+ * ```
+ * LazyVerticalGrid(
+ *     state = dragSelectState.gridState,
+ *     columns = GridCells.Adaptive(minSize = 128.dp),
+ *     modifier = modifier.gridDragSelect(
+ *         items = items,
+ *         state = dragSelectState,
+ *         key = { it.id },
+ *     ),
+ * ) {
+ *     item(key = "header", span = { GridItemSpan(maxLineSpan) }) { Header() }
+ *     items(items, key = { it.id }) { item -> Item(item) }
+ * }
+ * ```
+ *
+ * @param[Item] The type of item in the grid.
+ * @param[items] The list of items in the grid.
+ * @param[state] The [DragSelectState] for maintaining state
+ * @param[key] Returns the grid key for an item. Must match the key used when adding [items] to the
+ * grid.
+ * @param[enableAutoScroll] Whether to enable auto-scrolling when dragging near the edge of the grid.
+ * @param[autoScrollThreshold] The distance from the edge of the grid to start auto-scrolling.
+ * @param[enableHaptics] Whether to enable haptic feedback when dragging.
+ * @param[hapticFeedback] The [HapticFeedback] to use, defaults to [GridDragSelectDefaults.hapticsFeedback].
+ * @return A [Modifier] that enables drag selection for a [LazyGridState].
+ */
+public fun <Item> Modifier.gridDragSelect(
+    items: List<Item>,
+    state: DragSelectState<Item>,
+    key: (item: Item) -> Any,
+    enableAutoScroll: Boolean = true,
+    autoScrollThreshold: Float? = null,
+    enableHaptics: Boolean = true,
+    hapticFeedback: HapticFeedback? = null,
+): Modifier =
+    composed {
+        val indexByKey: Map<Any, Int> =
+            remember(items, key) {
+                items.withIndex().associate { (index, item) -> key(item) to index }
+            }
+
+        gridDragSelectImpl(
+            items = items,
+            state = state,
+            enableAutoScroll = enableAutoScroll,
+            autoScrollThreshold = autoScrollThreshold,
+            enableHaptics = enableHaptics,
+            hapticFeedback = hapticFeedback,
+            resolveIndex = { info -> indexByKey[info.key] },
+        )
+    }
+
+/**
+ * A [Modifier] that enables drag selection for a [LazyGridState], using [itemIndexForLazyIndex] to
+ * map a grid item index to a position in [items].
+ *
+ * This is used by the `LazyDragSelect*Grid` wrappers, which know which grid items come from [items].
+ * When [itemIndexForLazyIndex] returns `null` the grid item is not selectable.
+ *
+ * @param[Item] The type of item in the grid.
+ * @param[items] The list of items in the grid.
+ * @param[state] The [DragSelectState] for maintaining state
+ * @param[enableAutoScroll] Whether to enable auto-scrolling when dragging near the edge of the grid.
+ * @param[autoScrollThreshold] The distance from the edge of the grid to start auto-scrolling.
+ * @param[enableHaptics] Whether to enable haptic feedback when dragging.
+ * @param[hapticFeedback] The [HapticFeedback] to use, defaults to [GridDragSelectDefaults.hapticsFeedback].
+ * @param[itemIndexForLazyIndex] Maps a grid item index to a position in [items], or `null` if the
+ * grid item is not one of [items].
+ * @return A [Modifier] that enables drag selection for a [LazyGridState].
+ */
+@InternalDragSelectApi
+public fun <Item> Modifier.gridDragSelectInternal(
+    items: List<Item>,
+    state: DragSelectState<Item>,
+    enableAutoScroll: Boolean,
+    autoScrollThreshold: Float?,
+    enableHaptics: Boolean,
+    hapticFeedback: HapticFeedback?,
+    itemIndexForLazyIndex: (lazyIndex: Int) -> Int?,
+): Modifier =
+    gridDragSelectImpl(
+        items = items,
+        state = state,
+        enableAutoScroll = enableAutoScroll,
+        autoScrollThreshold = autoScrollThreshold,
+        enableHaptics = enableHaptics,
+        hapticFeedback = hapticFeedback,
+        resolveIndex = { info -> itemIndexForLazyIndex(info.index) },
+    )
+
+private fun <Item> Modifier.gridDragSelectImpl(
+    items: List<Item>,
+    state: DragSelectState<Item>,
+    enableAutoScroll: Boolean,
+    autoScrollThreshold: Float?,
+    enableHaptics: Boolean,
+    hapticFeedback: HapticFeedback?,
+    resolveIndex: (LazyGridItemInfo) -> Int?,
+): Modifier =
     composed {
         val scrollThreshold: Float = autoScrollThreshold ?: GridDragSelectDefaults.autoScrollThreshold
         if (enableAutoScroll) {
@@ -78,16 +200,20 @@ public fun <Item> Modifier.gridDragSelect(
             }
 
         val currentItems by rememberUpdatedState(items)
+        val currentResolveIndex by rememberUpdatedState(resolveIndex)
 
         pointerInput(Unit) {
             detectDragGesturesAfterLongPress(
-                onDragStart = { offset ->
-                    state.gridState.itemIndexAtPosition(offset)?.let { startIndex ->
-                        val item = currentItems.getOrNull(startIndex)
-                        if (item != null && state.selected.contains(item).not()) {
-                            haptics?.performHapticFeedback(HapticFeedbackType.LongPress)
-                            state.startDrag(item, startIndex)
-                        }
+                onDragStart = onDragStart@{ offset ->
+                    val startIndex =
+                        state.gridState
+                            .itemAtPosition(offset)
+                            ?.let(currentResolveIndex)
+                            ?: return@onDragStart
+                    val item = currentItems.getOrNull(startIndex)
+                    if (item != null && state.selected.contains(item).not()) {
+                        haptics?.performHapticFeedback(HapticFeedbackType.LongPress)
+                        state.startDrag(item, startIndex)
                     }
                 },
                 onDragCancel = state::stopDrag,
@@ -97,8 +223,11 @@ public fun <Item> Modifier.gridDragSelect(
                         autoScrollSpeed.value = gridState.calculateScrollSpeed(change, scrollThreshold)
 
                         val itemPosition =
-                            gridState.getItemPosition(change.position)
-                                ?: return@whenDragging
+                            gridState.getItemPosition(
+                                hitPoint = change.position,
+                                lastItemIndex = currentItems.lastIndex,
+                                resolveIndex = currentResolveIndex,
+                            ) ?: return@whenDragging
 
                         val newSelection =
                             currentItems.getSelectedItems(itemPosition, dragState, state::isSelected)
@@ -133,30 +262,38 @@ private fun LazyGridState.calculateScrollSpeed(
 }
 
 /**
- * Gets the index of the item that was hit by the drag.
+ * Gets the grid item that was hit by the drag.
  *
  * @param[hitPoint] The point where the drag hit the grid.
- * @return The index of the item that was hit by the drag.
+ * @return The [LazyGridItemInfo] of the grid item that was hit by the drag, or `null` if none was hit.
  */
-private fun LazyGridState.itemIndexAtPosition(hitPoint: Offset): Int? {
-    val found =
-        layoutInfo.visibleItemsInfo.find { itemInfo ->
-            itemInfo.size.toIntRect().contains(hitPoint.round() - itemInfo.offset)
-        }
-
-    return found?.index
-}
+private fun LazyGridState.itemAtPosition(hitPoint: Offset): LazyGridItemInfo? =
+    layoutInfo.visibleItemsInfo.find { itemInfo ->
+        itemInfo.size.toIntRect().contains(hitPoint.round() - itemInfo.offset)
+    }
 
 /**
- * Gets the index of the item that was hit by the drag.
+ * Gets the position in the items list of the item that was hit by the drag.
  *
  * @param[hitPoint] The point where the drag hit the grid.
- * @return The index of the item that was hit by the drag, or the index of the last item if the
- * drag has gone past the last item.
+ * @param[lastItemIndex] The index of the last item in the items list.
+ * @param[resolveIndex] Maps a grid item to its position in the items list, or `null` if it is not
+ * selectable.
+ * @return The position of the item that was hit by the drag, [lastItemIndex] if the drag has gone
+ * past the last grid item, or `null` if no selectable item was hit.
  */
-private fun LazyGridState.getItemPosition(hitPoint: Offset): Int? =
-    itemIndexAtPosition(hitPoint)
-        ?: if (isPastLastItem(hitPoint)) layoutInfo.totalItemsCount - 1 else null
+private fun LazyGridState.getItemPosition(
+    hitPoint: Offset,
+    lastItemIndex: Int,
+    resolveIndex: (LazyGridItemInfo) -> Int?,
+): Int? {
+    val hit = itemAtPosition(hitPoint)
+    return when {
+        hit != null -> resolveIndex(hit)
+        lastItemIndex >= 0 && isPastLastItem(hitPoint) -> lastItemIndex
+        else -> null
+    }
+}
 
 /**
  * Determines if the drag has gone past the last item in the list.

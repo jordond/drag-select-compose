@@ -211,6 +211,29 @@ fun MyGrid(models: List<Model>) {
 }
 ```
 
+### Headers and footers
+
+If the grid has items that are not part of `items`, like a header added with `item {}`, pass the
+same `key` you give the grid's `items(key = ...)`. Grid items whose key does not come from `key` are
+ignored, so they can not start or extend a selection:
+
+```kotlin
+LazyVerticalGrid(
+    state = dragSelectState.gridState,
+    columns = GridCells.Adaptive(minSize = 128.dp),
+    modifier = Modifier.gridDragSelect(
+        items = models,
+        state = dragSelectState,
+        key = { it.id },
+    ),
+) {
+    item(key = "header", span = { GridItemSpan(maxLineSpan) }) { Header() }
+    items(models, key = { it.id }) { model -> /* ... */ }
+}
+```
+
+`LazyDragSelectVerticalGrid` and `LazyDragSelectHorizontalGrid` handle headers and footers for you.
+
 The [demo app](demo/kmm) shows the library in use.
 
 ## Extensions
