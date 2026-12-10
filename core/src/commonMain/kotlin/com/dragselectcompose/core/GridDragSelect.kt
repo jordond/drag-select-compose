@@ -6,7 +6,6 @@ import androidx.compose.foundation.lazy.grid.LazyGridItemInfo
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
@@ -42,6 +41,10 @@ import kotlinx.coroutines.isActive
  * }
  * ```
  *
+ * The grid's lazy index is used as the position in [items], so the grid must contain only [items].
+ * If the grid also has headers, footers or other items, every lazy index after them is shifted and
+ * the wrong item is selected. Use the overload that takes a `key` for those grids.
+ *
  * @param[Item] The type of item in the grid.
  * @param[items] The list of items in the grid.
  * @param[state] The [DragSelectState] for maintaining state
@@ -76,7 +79,15 @@ public fun <Item> Modifier.gridDragSelect(
  * Pass the same [key] that is given to the grid's `items(key = ...)` call. A hit on a grid item is
  * mapped to its position in [items] by looking up the item's key. Grid items whose key is not
  * produced by [key], like a header added with `item(key = "header")`, are ignored and can not
- * start or extend a selection.
+ * start a selection. Dragging onto one leaves the selection unchanged, except for a trailing grid
+ * item like a footer, which extends the selection to the last item.
+ *
+ * If the grid's `items` call has no `key`, the grid uses its own default keys. They never match
+ * [key], so nothing can be selected.
+ *
+ * The key is looked up in the current contents of [items] when a gesture hits a grid item, so a list
+ * that is changed in place, such as a `SnapshotStateList`, is always matched against its latest
+ * contents. Each lookup scans [items] until the key is found.
  *
  * Example usage:
  *
@@ -115,22 +126,15 @@ public fun <Item> Modifier.gridDragSelect(
     enableHaptics: Boolean = true,
     hapticFeedback: HapticFeedback? = null,
 ): Modifier =
-    composed {
-        val indexByKey: Map<Any, Int> =
-            remember(items, key) {
-                items.withIndex().associate { (index, item) -> key(item) to index }
-            }
-
-        gridDragSelectImpl(
-            items = items,
-            state = state,
-            enableAutoScroll = enableAutoScroll,
-            autoScrollThreshold = autoScrollThreshold,
-            enableHaptics = enableHaptics,
-            hapticFeedback = hapticFeedback,
-            resolveIndex = { info -> indexByKey[info.key] },
-        )
-    }
+    gridDragSelectImpl(
+        items = items,
+        state = state,
+        enableAutoScroll = enableAutoScroll,
+        autoScrollThreshold = autoScrollThreshold,
+        enableHaptics = enableHaptics,
+        hapticFeedback = hapticFeedback,
+        resolveIndex = { info -> items.indexOfKey(info.key, key) },
+    )
 
 /**
  * A [Modifier] that enables drag selection for a [LazyGridState], using [itemIndexForLazyIndex] to
@@ -169,6 +173,18 @@ public fun <Item> Modifier.gridDragSelectInternal(
         hapticFeedback = hapticFeedback,
         resolveIndex = { info -> itemIndexForLazyIndex(info.index) },
     )
+
+/**
+ * Finds the position of the item whose key matches [gridKey].
+ *
+ * @param[gridKey] The key of the grid item that was hit.
+ * @param[key] Returns the grid key for an item.
+ * @return The position of the matching item, or `null` if no item has that key.
+ */
+private fun <Item> List<Item>.indexOfKey(
+    gridKey: Any,
+    key: (item: Item) -> Any,
+): Int? = indexOfFirst { key(it) == gridKey }.takeIf { it >= 0 }
 
 private fun <Item> Modifier.gridDragSelectImpl(
     items: List<Item>,
@@ -280,17 +296,21 @@ private fun LazyGridState.itemAtPosition(hitPoint: Offset): LazyGridItemInfo? =
  * @param[resolveIndex] Maps a grid item to its position in the items list, or `null` if it is not
  * selectable.
  * @return The position of the item that was hit by the drag, [lastItemIndex] if the drag has gone
- * past the last grid item, or `null` if no selectable item was hit.
+ * past the last grid item or hit a trailing grid item like a footer, or `null` if no selectable item
+ * was hit.
  */
 private fun LazyGridState.getItemPosition(
     hitPoint: Offset,
     lastItemIndex: Int,
     resolveIndex: (LazyGridItemInfo) -> Int?,
 ): Int? {
+    if (lastItemIndex < 0) return null
+
     val hit = itemAtPosition(hitPoint)
+    val resolved = hit?.let(resolveIndex)
     return when {
-        hit != null -> resolveIndex(hit)
-        lastItemIndex >= 0 && isPastLastItem(hitPoint) -> lastItemIndex
+        resolved != null -> resolved
+        isPastLastItem(hitPoint) -> lastItemIndex
         else -> null
     }
 }

@@ -29,6 +29,8 @@ class LazyDragSelectGridTest {
     private fun ComposeUiTest.setGrid(
         header: Boolean,
         indexed: Boolean = false,
+        footer: Boolean = false,
+        items: List<Int> = this@LazyDragSelectGridTest.items,
         onState: (DragSelectState<Int>) -> Unit,
     ) {
         setContent {
@@ -52,6 +54,31 @@ class LazyDragSelectGridTest {
                 } else {
                     items { item -> Cell(item) }
                 }
+                if (footer) {
+                    item(span = { GridItemSpan(maxLineSpan) }) {
+                        Box(Modifier.size(150.dp, 20.dp).testTag("footer"))
+                    }
+                }
+            }
+        }
+    }
+
+    private fun ComposeUiTest.setHorizontalGrid(onState: (DragSelectState<Int>) -> Unit) {
+        setContent {
+            val state = rememberDragSelectState<Int>()
+            onState(state)
+            LazyDragSelectHorizontalGrid(
+                rows = GridCells.Fixed(3),
+                items = items,
+                state = state,
+                enableAutoScroll = false,
+                enableHaptics = false,
+                modifier = Modifier.size(300.dp, 150.dp).testTag("grid"),
+            ) {
+                item(span = { GridItemSpan(maxLineSpan) }) {
+                    Box(Modifier.size(50.dp, 150.dp).testTag("header"))
+                }
+                items { item -> Cell(item) }
             }
         }
     }
@@ -152,6 +179,52 @@ class LazyDragSelectGridTest {
             waitForIdle()
 
             state.selected.toSet() shouldBe (1..7).toSet()
+            grid.performTouchInput { up() }
+        }
+
+    @Test
+    fun dragOntoFooterSelectsThroughLast() =
+        runComposeUiTest {
+            lateinit var state: DragSelectState<Int>
+            setGrid(header = true, footer = true) { state = it }
+
+            val grid = onNodeWithTag("grid")
+            grid.longPress(this, center(9))
+            grid.performTouchInput { moveTo(center("footer")) }
+            waitForIdle()
+
+            state.selected.toSet() shouldBe (9..11).toSet()
+            grid.performTouchInput { up() }
+        }
+
+    @Test
+    fun horizontalGridWithHeaderSelectsRange() =
+        runComposeUiTest {
+            lateinit var state: DragSelectState<Int>
+            setHorizontalGrid { state = it }
+
+            val grid = onNodeWithTag("grid")
+            grid.longPress(this, center(1))
+            grid.performTouchInput { moveTo(center(7)) }
+            waitForIdle()
+
+            state.selected.toSet() shouldBe (1..7).toSet()
+            grid.performTouchInput { up() }
+        }
+
+    @Test
+    fun longPressOnHeaderWithEmptyItemsDoesNotSelect() =
+        runComposeUiTest {
+            lateinit var state: DragSelectState<Int>
+            setGrid(header = true, footer = true, items = emptyList()) { state = it }
+
+            val grid = onNodeWithTag("grid")
+            grid.longPress(this, center("header"))
+            grid.performTouchInput { moveTo(center("footer")) }
+            waitForIdle()
+
+            state.selected shouldBe emptyList()
+            state.inSelectionMode shouldBe false
             grid.performTouchInput { up() }
         }
 }

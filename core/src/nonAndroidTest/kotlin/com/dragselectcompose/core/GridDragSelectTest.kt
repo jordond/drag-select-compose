@@ -7,6 +7,7 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
@@ -56,6 +57,7 @@ class GridDragSelectTest {
 
     private fun ComposeUiTest.setGridWithHeader(
         footer: Boolean = false,
+        items: List<Int> = this@GridDragSelectTest.items,
         onState: (DragSelectState<Int>) -> Unit,
     ) {
         setContent {
@@ -289,5 +291,37 @@ class GridDragSelectTest {
 
             state.selected.toSet() shouldBe (9..11).toSet()
             grid.performTouchInput { up() }
+        }
+
+    @Test
+    fun dragOntoFooterSelectsThroughLast() =
+        runComposeUiTest {
+            lateinit var state: DragSelectState<Int>
+            setGridWithHeader(footer = true) { state = it }
+
+            val grid = onNodeWithTag("grid")
+            grid.longPress(this, center(9))
+            grid.performTouchInput { moveTo(onNodeWithTag("footer").fetchSemanticsNode().boundsInRoot.center) }
+            waitForIdle()
+
+            state.selected.toSet() shouldBe (9..11).toSet()
+            grid.performTouchInput { up() }
+        }
+
+    @Test
+    fun longPressAfterInPlaceListChangeSelectsPressedItem() =
+        runComposeUiTest {
+            lateinit var state: DragSelectState<Int>
+            val stateItems = mutableStateListOf<Int>().apply { addAll(items) }
+            setGridWithHeader(items = stateItems) { state = it }
+
+            runOnIdle { stateItems.add(0, 100) }
+            waitForIdle()
+
+            val grid = onNodeWithTag("grid")
+            grid.longPress(this, center(4))
+            grid.performTouchInput { up() }
+
+            state.selected shouldBe listOf(4)
         }
 }
