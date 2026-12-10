@@ -47,3 +47,8 @@ public final class com/dragselectcompose/core/GridDragSelectKt {
 public abstract interface annotation class com/dragselectcompose/core/InternalDragSelectApi : java/lang/annotation/Annotation {
 }
 
+public final class com/dragselectcompose/core/ListDragSelectKt {
+	public static final fun listDragSelect (Landroidx/compose/ui/Modifier;Ljava/util/List;Lcom/dragselectcompose/core/DragSelectState;Landroidx/compose/foundation/lazy/LazyListState;ZLjava/lang/Float;ZLandroidx/compose/ui/hapticfeedback/HapticFeedback;)Landroidx/compose/ui/Modifier;
+	public static synthetic fun listDragSelect$default (Landroidx/compose/ui/Modifier;Ljava/util/List;Lcom/dragselectcompose/core/DragSelectState;Landroidx/compose/foundation/lazy/LazyListState;ZLjava/lang/Float;ZLandroidx/compose/ui/hapticfeedback/HapticFeedback;ILjava/lang/Object;)Landroidx/compose/ui/Modifier;
+}
+

@@ -2,10 +2,13 @@ package com.dragselectcompose.core
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyHorizontalGrid
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
@@ -18,6 +21,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.dp
+import io.kotest.matchers.ints.shouldBeGreaterThan
 import io.kotest.matchers.shouldBe
 import kotlin.test.Test
 
@@ -27,6 +31,7 @@ class GridDragSelectTest {
 
     private fun ComposeUiTest.setGrid(
         enableAutoScroll: Boolean = false,
+        contentPadding: PaddingValues = PaddingValues(0.dp),
         onState: (DragSelectState<Int>) -> Unit,
     ) {
         setContent {
@@ -35,6 +40,7 @@ class GridDragSelectTest {
             LazyVerticalGrid(
                 columns = GridCells.Fixed(3),
                 state = state.gridState,
+                contentPadding = contentPadding,
                 modifier =
                     Modifier
                         .size(150.dp, 200.dp)
@@ -174,5 +180,51 @@ class GridDragSelectTest {
 
             state.selected shouldBe emptyList()
             state.inSelectionMode shouldBe false
+        }
+
+    @Test
+    fun contentPaddingHitTestsCorrectItem() =
+        runComposeUiTest {
+            lateinit var state: DragSelectState<Int>
+            setGrid(contentPadding = PaddingValues(top = 25.dp)) { state = it }
+
+            val grid = onNodeWithTag("grid")
+            // Near the bottom edge of item 4, which would be item 7 without the padding.
+            grid.longPress(this, Offset(center(4).x, center(4).y + 20f))
+            grid.performTouchInput { up() }
+
+            state.selected shouldBe listOf(4)
+        }
+
+    @Test
+    fun horizontalGridAutoScrollsOnXAxis() =
+        runComposeUiTest {
+            lateinit var state: DragSelectState<Int>
+            val manyItems = (0 until 60).toList()
+            setContent {
+                state = rememberDragSelectState(lazyGridState = rememberLazyGridState())
+                LazyHorizontalGrid(
+                    rows = GridCells.Fixed(3),
+                    state = state.gridState,
+                    modifier =
+                        Modifier
+                            .size(200.dp, 150.dp)
+                            .testTag("grid")
+                            .gridDragSelect(items = manyItems, state = state, enableHaptics = false),
+                ) {
+                    items(manyItems) { item ->
+                        Box(Modifier.size(50.dp).background(Color.Gray).testTag("item-$item"))
+                    }
+                }
+            }
+
+            val grid = onNodeWithTag("grid")
+            grid.longPress(this, center(1))
+            grid.performTouchInput { moveTo(Offset(right - 2f, center(1).y)) }
+            mainClock.advanceTimeBy(1_000)
+            waitForIdle()
+
+            state.gridState.firstVisibleItemIndex shouldBeGreaterThan 0
+            grid.performTouchInput { up() }
         }
 }

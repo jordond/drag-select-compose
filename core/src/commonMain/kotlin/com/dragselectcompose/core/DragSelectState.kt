@@ -18,7 +18,8 @@ import dev.drewhamilton.poko.Poko
  * changed in any way if it has already been created.
  *
  * @param[Item] The type of the items in the list.
- * @param[lazyGridState] The [LazyGridState] that will be used to control the items in the grid.
+ * @param[lazyGridState] The [LazyGridState] that will be used to control the items in the grid. It is not used
+ * when the state drives a lazy list through [listDragSelect].
  * @param[initialSelection] The initial selection of items.
  * @return A [DragSelectState] that can be used to control the selection.
  */
@@ -35,7 +36,8 @@ public fun <Item> rememberDragSelectState(
  * changed in any way if it has already been created.
  *
  * @param[Item] The type of the items in the list.
- * @param[lazyGridState] The [LazyGridState] that will be used to control the items in the grid.
+ * @param[lazyGridState] The [LazyGridState] that will be used to control the items in the grid. It is not used
+ * when the state drives a lazy list through [listDragSelect].
  * @param[initialSelection] The initial selection of items.
  * @param[compareSelector] A factory for selecting a property of [Item] to compare.
  * Must return unique values for each distinct item (e.g., an ID property).
@@ -66,7 +68,8 @@ public fun <Item> rememberDragSelectState(
  *
  * @param[Item] The type of the items in the list.
  * @param[initialSelection] The initial selection of items.
- * @param[gridState] The [LazyGridState] that will be used to control the items in the grid.
+ * @param[gridState] The [LazyGridState] that will be used to control the items in the grid. It is not used when
+ * the state drives a lazy list through [listDragSelect].
  * @param[dragState] The current drag state.
  * @param[compareSelector] A factory for selecting a property of [Item] to compare.
  * Must return unique values for each distinct item (e.g., an ID property).
@@ -85,7 +88,8 @@ public class DragSelectState<Item>(
      *
      * In most cases, this will be created via [rememberDragSelectState].
      *
-     * @param[gridState] The [LazyGridState] that will be used to control the items in the grid.
+     * @param[gridState] The [LazyGridState] that will be used to control the items in the grid. It is not used when
+     * the state drives a lazy list through [listDragSelect].
      * @param[initialIndex] The initial index of the item that was long pressed.
      * @param[initialSelection] The initial selection of items.
      */
