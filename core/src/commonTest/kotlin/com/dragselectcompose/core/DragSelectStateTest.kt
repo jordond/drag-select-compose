@@ -4,6 +4,7 @@ import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.SaverScope
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.types.shouldBeSameInstanceAs
 import kotlin.test.Test
 
 class DragSelectStateTest {
@@ -288,5 +289,23 @@ class DragSelectStateTest {
         val state = stateOf(listOf(1, 2, 3))
 
         state.saveAndRestore(saver).selected shouldBe listOf(1, 3)
+    }
+
+    @Test
+    fun idOnlySaverRestoresPlaceholdersThatReconcileToRealItems() {
+        val items = listOf(Photo(1), Photo(2), Photo(3))
+        val idSaver = Saver<Photo, Int>(save = { it.id }, restore = { Photo(it, name = "") })
+        val state = stateOf<Photo> { it.id }
+        state.addSelected(items[0])
+        state.addSelected(items[2])
+
+        val restored = state.saveAndRestore(idSaver)
+        restored.selected shouldBe listOf(Photo(1, ""), Photo(3, ""))
+
+        restored.reconcile(items)
+
+        restored.selected shouldBe listOf(Photo(1), Photo(3))
+        restored.selected[0] shouldBeSameInstanceAs items[0]
+        restored.selected[1] shouldBeSameInstanceAs items[2]
     }
 }
