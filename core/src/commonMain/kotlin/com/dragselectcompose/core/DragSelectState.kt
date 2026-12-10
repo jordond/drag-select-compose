@@ -15,30 +15,63 @@ import dev.drewhamilton.poko.Poko
  * Creates a [DragSelectState] that is remembered across compositions.
  *
  * Changes to the provided initial values will **not** result in the state being recreated or
- * changed in any way if it has already been created.
+ * changed in any way if it has already been created. This includes [persistSelectionMode].
  *
  * @param[Item] The type of the items in the list.
  * @param[lazyGridState] The [LazyGridState] that will be used to control the items in the grid.
  * @param[initialSelection] The initial selection of items.
+ * @param[persistSelectionMode] When true, selection mode stays enabled after the last item is deselected, until
+ * [DragSelectState.disableSelectionMode] or [DragSelectState.toggleSelectionMode] is called.
  * @return A [DragSelectState] that can be used to control the selection.
  */
 @Composable
 public fun <Item> rememberDragSelectState(
     lazyGridState: LazyGridState = rememberLazyGridState(),
     initialSelection: List<Item> = emptyList(),
-): DragSelectState<Item> = rememberDragSelectState({ it as Any }, lazyGridState, initialSelection)
+    persistSelectionMode: Boolean = false,
+): DragSelectState<Item> =
+    rememberDragSelectState(
+        compareSelector = { it as Any },
+        lazyGridState = lazyGridState,
+        initialSelection = initialSelection,
+        persistSelectionMode = persistSelectionMode,
+    )
+
+/**
+ * Creates a [DragSelectState] that is remembered across compositions.
+ *
+ * Kept for binary compatibility with callers compiled before `persistSelectionMode` was added.
+ *
+ * @param[Item] The type of the items in the list.
+ * @param[lazyGridState] The [LazyGridState] that will be used to control the items in the grid.
+ * @param[initialSelection] The initial selection of items.
+ * @return A [DragSelectState] that can be used to control the selection.
+ */
+@Deprecated("Kept for binary compatibility.", level = DeprecationLevel.HIDDEN)
+@Composable
+public fun <Item> rememberDragSelectState(
+    lazyGridState: LazyGridState = rememberLazyGridState(),
+    initialSelection: List<Item> = emptyList(),
+): DragSelectState<Item> =
+    rememberDragSelectState(
+        lazyGridState = lazyGridState,
+        initialSelection = initialSelection,
+        persistSelectionMode = false,
+    )
 
 /**
  * Creates a [DragSelectState] that is remembered across compositions.
  *
  * Changes to the provided initial values will **not** result in the state being recreated or
- * changed in any way if it has already been created.
+ * changed in any way if it has already been created. This includes [persistSelectionMode].
  *
  * @param[Item] The type of the items in the list.
  * @param[lazyGridState] The [LazyGridState] that will be used to control the items in the grid.
  * @param[initialSelection] The initial selection of items.
  * @param[compareSelector] A factory for selecting a property of [Item] to compare.
  * Must return unique values for each distinct item (e.g., an ID property).
+ * @param[persistSelectionMode] When true, selection mode stays enabled after the last item is deselected, until
+ * [DragSelectState.disableSelectionMode] or [DragSelectState.toggleSelectionMode] is called.
  * @return A [DragSelectState] that can be used to control the selection.
  */
 @Composable
@@ -46,6 +79,7 @@ public fun <Item> rememberDragSelectState(
     compareSelector: (Item) -> Any = { it as Any },
     lazyGridState: LazyGridState = rememberLazyGridState(),
     initialSelection: List<Item> = emptyList(),
+    persistSelectionMode: Boolean = false,
 ): DragSelectState<Item> {
     val dragState = rememberSaveable(saver = DragState.Saver) { DragState.create() }
 
@@ -55,9 +89,36 @@ public fun <Item> rememberDragSelectState(
             gridState = lazyGridState,
             compareSelector = compareSelector,
             dragState = dragState,
+            persistSelectionMode = persistSelectionMode,
         )
     }
 }
+
+/**
+ * Creates a [DragSelectState] that is remembered across compositions.
+ *
+ * Kept for binary compatibility with callers compiled before `persistSelectionMode` was added.
+ *
+ * @param[Item] The type of the items in the list.
+ * @param[lazyGridState] The [LazyGridState] that will be used to control the items in the grid.
+ * @param[initialSelection] The initial selection of items.
+ * @param[compareSelector] A factory for selecting a property of [Item] to compare.
+ * Must return unique values for each distinct item (e.g., an ID property).
+ * @return A [DragSelectState] that can be used to control the selection.
+ */
+@Deprecated("Kept for binary compatibility.", level = DeprecationLevel.HIDDEN)
+@Composable
+public fun <Item> rememberDragSelectState(
+    compareSelector: (Item) -> Any = { it as Any },
+    lazyGridState: LazyGridState = rememberLazyGridState(),
+    initialSelection: List<Item> = emptyList(),
+): DragSelectState<Item> =
+    rememberDragSelectState(
+        compareSelector = compareSelector,
+        lazyGridState = lazyGridState,
+        initialSelection = initialSelection,
+        persistSelectionMode = false,
+    )
 
 /**
  * A state object that can be hoisted to control and observe selected items.
@@ -70,6 +131,9 @@ public fun <Item> rememberDragSelectState(
  * @param[dragState] The current drag state.
  * @param[compareSelector] A factory for selecting a property of [Item] to compare.
  * Must return unique values for each distinct item (e.g., an ID property).
+ * @param[persistSelectionMode] When true, selection mode stays enabled after the last item is deselected, until
+ * [disableSelectionMode] or [toggleSelectionMode] is called. When false, selection mode ends as soon as the selection
+ * becomes empty.
  */
 @Suppress("MemberVisibilityCanBePrivate")
 @Poko
@@ -79,7 +143,26 @@ public class DragSelectState<Item>(
     public val gridState: LazyGridState,
     internal val compareSelector: (Item) -> Any,
     internal var dragState: DragState,
+    public val persistSelectionMode: Boolean = false,
 ) {
+    /**
+     * A state object that can be hoisted to control and observe selected items.
+     *
+     * Kept for binary compatibility with callers compiled before [persistSelectionMode] was added.
+     *
+     * @param[initialSelection] The initial selection of items.
+     * @param[gridState] The [LazyGridState] that will be used to control the items in the grid.
+     * @param[compareSelector] A factory for selecting a property of [Item] to compare.
+     * @param[dragState] The current drag state.
+     */
+    @Deprecated("Kept for binary compatibility.", level = DeprecationLevel.HIDDEN)
+    public constructor(
+        initialSelection: List<Item>,
+        gridState: LazyGridState,
+        compareSelector: (Item) -> Any,
+        dragState: DragState,
+    ) : this(initialSelection, gridState, compareSelector, dragState, persistSelectionMode = false)
+
     /**
      * A state object that can be hoisted to control and observe selected items.
      *
@@ -93,7 +176,7 @@ public class DragSelectState<Item>(
         gridState: LazyGridState,
         initialIndex: Int,
         initialSelection: List<Item>,
-    ) : this(initialSelection, gridState, { it as Any }, DragState.create(initial = initialIndex))
+    ) : this(initialSelection, gridState, { it as Any }, DragState.create(initial = initialIndex), false)
 
     /**
      * The state containing the selected items.
@@ -107,7 +190,7 @@ public class DragSelectState<Item>(
     public val selected: List<Item>
         get() = selectedState
 
-    private var manualSelectionMode: Boolean by mutableStateOf(false)
+    private var manualSelectionMode: Boolean by mutableStateOf(persistSelectionMode && initialSelection.isNotEmpty())
 
     /**
      * Whether or not the grid is in selection mode.
@@ -142,9 +225,11 @@ public class DragSelectState<Item>(
 
     /**
      * Enables selection mode with no items selected.
+     *
+     * Without [persistSelectionMode], selection mode ends again once the selection becomes empty.
      */
     public fun enableSelectionMode() {
-        if (selectedState.isEmpty()) {
+        if (selectedState.isEmpty() || persistSelectionMode) {
             manualSelectionMode = true
         }
     }
@@ -186,7 +271,9 @@ public class DragSelectState<Item>(
     public fun updateSelected(selected: List<Item>) {
         selectedState = selected
 
-        if (selectedState.isEmpty() && manualSelectionMode) {
+        if (persistSelectionMode) {
+            if (selected.isNotEmpty()) manualSelectionMode = true
+        } else if (selectedState.isEmpty() && manualSelectionMode) {
             manualSelectionMode = false
         }
     }
@@ -224,6 +311,10 @@ public class DragSelectState<Item>(
      */
     public fun addSelected(item: Item) {
         selectedState += item
+
+        if (persistSelectionMode) {
+            manualSelectionMode = true
+        }
     }
 
     /**
@@ -234,7 +325,7 @@ public class DragSelectState<Item>(
     public fun removeSelected(item: Item) {
         selectedState -= item
 
-        if (selectedState.isEmpty() && manualSelectionMode) {
+        if (!persistSelectionMode && selectedState.isEmpty() && manualSelectionMode) {
             manualSelectionMode = false
         }
     }

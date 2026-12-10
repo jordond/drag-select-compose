@@ -27,10 +27,11 @@ class GridDragSelectTest {
 
     private fun ComposeUiTest.setGrid(
         enableAutoScroll: Boolean = false,
+        persistSelectionMode: Boolean = false,
         onState: (DragSelectState<Int>) -> Unit,
     ) {
         setContent {
-            val state = rememberDragSelectState<Int>()
+            val state = rememberDragSelectState<Int>(persistSelectionMode = persistSelectionMode)
             onState(state)
             LazyVerticalGrid(
                 columns = GridCells.Fixed(3),
@@ -78,6 +79,20 @@ class GridDragSelectTest {
             state.selected shouldBe listOf(4)
             state.inSelectionMode shouldBe true
             state.dragState.isDragging shouldBe false
+        }
+
+    @Test
+    fun longPressThenDeselectKeepsPersistedSelectionMode() =
+        runComposeUiTest {
+            lateinit var state: DragSelectState<Int>
+            setGrid(persistSelectionMode = true) { state = it }
+
+            onNodeWithTag("grid").longPress(this, center(4))
+            onNodeWithTag("grid").performTouchInput { up() }
+            runOnIdle { state.removeSelected(4) }
+
+            state.selected shouldBe emptyList()
+            state.inSelectionMode shouldBe true
         }
 
     @Test
