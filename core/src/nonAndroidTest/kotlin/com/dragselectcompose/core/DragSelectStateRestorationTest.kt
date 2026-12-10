@@ -91,6 +91,47 @@ class DragSelectStateRestorationTest {
         }
 
     @Test
+    fun persistedEmptySelectionModeSurvivesRestore() =
+        runComposeUiTest {
+            val harness = RestorationHarness(this)
+            lateinit var state: DragSelectState<Int>
+            harness.setContent { state = rememberDragSelectState(itemSaver = intSaver) }
+
+            val original = state
+            runOnIdle { state.enableSelectionMode(persist = true) }
+
+            harness.emulateSaveAndRestore()
+
+            runOnIdle {
+                state shouldNotBeSameInstanceAs original
+                state.selected shouldBe emptyList()
+                state.inSelectionMode shouldBe true
+                state.persistSelectionMode shouldBe false
+
+                state.addSelected(1)
+                state.removeSelected(1)
+                state.inSelectionMode shouldBe true
+            }
+        }
+
+    @Test
+    fun persistSelectionModeParameterAppliesToRestoredState() =
+        runComposeUiTest {
+            val harness = RestorationHarness(this)
+            lateinit var state: DragSelectState<Int>
+            harness.setContent { state = rememberDragSelectState(itemSaver = intSaver, persistSelectionMode = true) }
+
+            harness.emulateSaveAndRestore()
+
+            runOnIdle {
+                state.persistSelectionMode shouldBe true
+                state.addSelected(1)
+                state.removeSelected(1)
+                state.inSelectionMode shouldBe true
+            }
+        }
+
+    @Test
     fun defaultOverloadDoesNotRestoreSelection() =
         runComposeUiTest {
             val harness = RestorationHarness(this)

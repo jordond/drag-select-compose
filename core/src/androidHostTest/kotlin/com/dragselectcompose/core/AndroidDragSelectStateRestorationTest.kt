@@ -103,6 +103,54 @@ class AndroidDragSelectStateRestorationTest {
         }
 
     @Test
+    fun persistedEmptySelectionModeSurvivesRestore() =
+        runComposeUiTest {
+            val tester = StateRestorationTester(this)
+            lateinit var state: DragSelectState<Photo>
+            tester.setContent { state = rememberDragSelectState(itemSaver = photoSaver, compareSelector = { it.id }) }
+
+            val original = state
+            runOnIdle { state.enableSelectionMode(persist = true) }
+
+            tester.emulateSaveAndRestore()
+
+            runOnIdle {
+                state shouldNotBeSameInstanceAs original
+                state.selected shouldBe emptyList()
+                state.inSelectionMode shouldBe true
+                state.persistSelectionMode shouldBe false
+
+                state.addSelected(Photo(1, "one"))
+                state.removeSelected(Photo(1, "one"))
+                state.inSelectionMode shouldBe true
+            }
+        }
+
+    @Test
+    fun persistSelectionModeParameterAppliesToRestoredState() =
+        runComposeUiTest {
+            val tester = StateRestorationTester(this)
+            lateinit var state: DragSelectState<Photo>
+            tester.setContent {
+                state =
+                    rememberDragSelectState(
+                        itemSaver = photoSaver,
+                        compareSelector = { it.id },
+                        persistSelectionMode = true,
+                    )
+            }
+
+            tester.emulateSaveAndRestore()
+
+            runOnIdle {
+                state.persistSelectionMode shouldBe true
+                state.addSelected(Photo(1, "one"))
+                state.removeSelected(Photo(1, "one"))
+                state.inSelectionMode shouldBe true
+            }
+        }
+
+    @Test
     fun idOnlySaverRestoresPlaceholdersThatReconcileToRealItems() =
         runComposeUiTest {
             val items = listOf(Photo(1, "one"), Photo(2, "two"), Photo(3, "three"))

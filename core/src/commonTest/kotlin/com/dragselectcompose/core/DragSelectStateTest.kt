@@ -15,12 +15,14 @@ class DragSelectStateTest {
 
     private fun <T> stateOf(
         initial: List<T> = emptyList(),
+        persistSelectionMode: Boolean = false,
         compareSelector: (T) -> Any = { it as Any },
     ) = DragSelectState(
         initialSelection = initial,
         gridState = LazyGridState(),
         compareSelector = compareSelector,
         dragState = DragState.create(),
+        persistSelectionMode = persistSelectionMode,
     )
 
     @Test
@@ -92,6 +94,160 @@ class DragSelectStateTest {
         state.enableSelectionMode()
 
         state.updateSelected(emptyList())
+
+        state.inSelectionMode shouldBe false
+    }
+
+    @Test
+    fun persistedSelectionModeSurvivesRemovingLastItem() {
+        val state = stateOf<Int>(persistSelectionMode = true)
+        state.enableSelectionMode()
+        state.addSelected(1)
+
+        state.removeSelected(1)
+
+        state.selected shouldBe emptyList()
+        state.inSelectionMode shouldBe true
+    }
+
+    @Test
+    fun persistedSelectionModeSurvivesUpdateToEmpty() {
+        val state = stateOf<Int>(persistSelectionMode = true)
+        state.enableSelectionMode()
+
+        state.updateSelected(emptyList())
+
+        state.inSelectionMode shouldBe true
+    }
+
+    @Test
+    fun persistedSelectionModeStartedBySelectingItem() {
+        val state = stateOf<Int>(persistSelectionMode = true)
+        state.addSelected(1)
+
+        state.removeSelected(1)
+
+        state.inSelectionMode shouldBe true
+    }
+
+    @Test
+    fun persistedSelectionModeStartedByUpdatingSelection() {
+        val state = stateOf<Int>(persistSelectionMode = true)
+        state.updateSelected(listOf(1, 2))
+
+        state.updateSelected(emptyList())
+
+        state.inSelectionMode shouldBe true
+    }
+
+    @Test
+    fun persistedSelectionModeWithInitialSelection() {
+        val state = stateOf(listOf(1), persistSelectionMode = true)
+
+        state.removeSelected(1)
+
+        state.inSelectionMode shouldBe true
+    }
+
+    @Test
+    fun persistedSelectionModeSurvivesReconcileToEmpty() {
+        val state = stateOf(listOf(1, 2), persistSelectionMode = true)
+
+        state.reconcile(listOf(3))
+
+        state.selected shouldBe emptyList()
+        state.inSelectionMode shouldBe true
+    }
+
+    @Test
+    fun persistedSelectionModeIsOffUntilEntered() {
+        val state = stateOf<Int>(persistSelectionMode = true)
+
+        state.inSelectionMode shouldBe false
+    }
+
+    @Test
+    fun disableSelectionModeExitsPersistedMode() {
+        val state = stateOf(listOf(1), persistSelectionMode = true)
+        state.removeSelected(1)
+
+        state.disableSelectionMode()
+
+        state.inSelectionMode shouldBe false
+    }
+
+    @Test
+    fun toggleSelectionModeExitsPersistedMode() {
+        val state = stateOf<Int>(persistSelectionMode = true)
+        state.enableSelectionMode()
+        state.addSelected(1)
+        state.removeSelected(1)
+
+        state.toggleSelectionMode()
+
+        state.inSelectionMode shouldBe false
+    }
+
+    @Test
+    fun enableSelectionModeWithPersistSurvivesRemovingLastItem() {
+        val state = stateOf<Int>()
+        state.enableSelectionMode(persist = true)
+        state.addSelected(1)
+
+        state.removeSelected(1)
+
+        state.inSelectionMode shouldBe true
+    }
+
+    @Test
+    fun enableSelectionModeWithPersistSurvivesUpdateToEmpty() {
+        val state = stateOf(listOf(1))
+        state.enableSelectionMode(persist = true)
+
+        state.updateSelected(emptyList())
+
+        state.inSelectionMode shouldBe true
+    }
+
+    @Test
+    fun enableSelectionModeWithoutPersistEndsWhenLastItemRemoved() {
+        val state = stateOf<Int>()
+        state.enableSelectionMode(persist = false)
+        state.addSelected(1)
+
+        state.removeSelected(1)
+
+        state.inSelectionMode shouldBe false
+    }
+
+    @Test
+    fun disableSelectionModeResetsPersistFromEnable() {
+        val state = stateOf<Int>()
+        state.enableSelectionMode(persist = true)
+        state.disableSelectionMode()
+
+        state.addSelected(1)
+        state.removeSelected(1)
+
+        state.inSelectionMode shouldBe false
+    }
+
+    @Test
+    fun persistSelectionModeCanBeEnabledLater() {
+        val state = stateOf(listOf(1))
+
+        state.persistSelectionMode = true
+        state.removeSelected(1)
+
+        state.inSelectionMode shouldBe true
+    }
+
+    @Test
+    fun persistSelectionModeCanBeDisabledLater() {
+        val state = stateOf(listOf(1), persistSelectionMode = true)
+
+        state.persistSelectionMode = false
+        state.removeSelected(1)
 
         state.inSelectionMode shouldBe false
     }

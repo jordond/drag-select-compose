@@ -181,6 +181,35 @@ to `rememberDragSelectState` to compare your items:
 val dragSelectState = rememberDragSelectState<Foo>(compareSelector = { it.someProperty })
 ```
 
+By default selection mode ends as soon as the last item is deselected. To keep it on until
+`disableSelectionMode()` or `toggleSelectionMode()` is called, set `persistSelectionMode`:
+
+```kotlin
+val dragSelectState = rememberDragSelectState<Foo>(persistSelectionMode = true)
+
+// It can also be changed later, either by passing a new value to rememberDragSelectState
+// or by setting it on the state. A direct assignment lasts until the parameter changes.
+dragSelectState.persistSelectionMode = false
+```
+
+To only keep selection mode on when it was entered from a button, such as a "Select" action, use
+`enableSelectionMode(persist = true)`. Selection mode started by a long press still ends when the
+last item is deselected:
+
+```kotlin
+Button(
+    onClick = {
+        if (dragSelectState.inSelectionMode) {
+            dragSelectState.disableSelectionMode()
+        } else {
+            dragSelectState.enableSelectionMode(persist = true)
+        }
+    },
+) {
+    Text(if (dragSelectState.inSelectionMode) "Cancel" else "Select")
+}
+```
+
 You can then use `DragSelectState` to render your list of items:
 
 ### Basic Example
@@ -221,7 +250,7 @@ The [demo app](demo/kmm) shows the library in use.
 
 By default the selection is held with `remember`, so it is lost when an Android `Activity` is
 recreated (for example on rotation). Pass an `itemSaver` to keep the selection and selection mode
-with `rememberSaveable`:
+(including a mode entered with `enableSelectionMode(persist = true)`) with `rememberSaveable`:
 
 ```kotlin
 val modelSaver = Saver<Model, List<Any>>(
@@ -238,6 +267,8 @@ val dragSelectState = rememberDragSelectState(
 On Android the saved values must fit in a `Bundle`, such as primitives, Strings, lists of those, or
 `Parcelable`s. If your saver only keeps an ID, call `dragSelectState.reconcile(models)` once your
 items are loaded to swap the restored placeholders for the real items.
+
+The `persistSelectionMode` parameter is not saved. It is read from the parameter again after a restore.
 
 ## Extensions
 
