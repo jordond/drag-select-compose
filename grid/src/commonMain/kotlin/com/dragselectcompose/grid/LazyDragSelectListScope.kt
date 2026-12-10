@@ -11,6 +11,8 @@ import com.dragselectcompose.core.DragSelectState
  *
  * This is a subset of [LazyListScope]. Every entry is backed by an item from the list passed to the wrapper, so the
  * index of each entry matches its index in that list.
+ *
+ * @param[Item] The type of the items in the list.
  */
 @LazyScopeMarker
 public interface LazyDragSelectListScope<Item> {

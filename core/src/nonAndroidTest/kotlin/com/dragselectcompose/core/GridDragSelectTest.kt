@@ -9,9 +9,11 @@ import androidx.compose.foundation.lazy.grid.LazyHorizontalGrid
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
@@ -20,7 +22,10 @@ import androidx.compose.ui.test.click
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.v2.runComposeUiTest
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import io.kotest.matchers.floats.shouldBeGreaterThan
+import io.kotest.matchers.floats.shouldBeLessThan
 import io.kotest.matchers.ints.shouldBeGreaterThan
 import io.kotest.matchers.shouldBe
 import kotlin.test.Test
@@ -54,6 +59,58 @@ class GridDragSelectTest {
             ) {
                 items(items) { item ->
                     Box(Modifier.size(50.dp).background(Color.Gray).testTag("item-$item"))
+                }
+            }
+        }
+    }
+
+    private fun ComposeUiTest.setLayoutGrid(
+        horizontal: Boolean,
+        items: List<Int> = this@GridDragSelectTest.items,
+        enableAutoScroll: Boolean = false,
+        layoutDirection: LayoutDirection = LayoutDirection.Ltr,
+        reverseLayout: Boolean = false,
+        contentPadding: PaddingValues = PaddingValues(0.dp),
+        onState: (DragSelectState<Int>) -> Unit,
+    ) {
+        setContent {
+            CompositionLocalProvider(LocalLayoutDirection provides layoutDirection) {
+                val state = rememberDragSelectState<Int>()
+                onState(state)
+                val modifier =
+                    Modifier
+                        .size(if (horizontal) 200.dp else 150.dp, if (horizontal) 150.dp else 200.dp)
+                        .testTag("grid")
+                        .gridDragSelect(
+                            items = items,
+                            state = state,
+                            enableAutoScroll = enableAutoScroll,
+                            enableHaptics = false,
+                        )
+                if (horizontal) {
+                    LazyHorizontalGrid(
+                        rows = GridCells.Fixed(3),
+                        state = state.gridState,
+                        reverseLayout = reverseLayout,
+                        contentPadding = contentPadding,
+                        modifier = modifier,
+                    ) {
+                        items(items) { item ->
+                            Box(Modifier.size(50.dp).background(Color.Gray).testTag("item-$item"))
+                        }
+                    }
+                } else {
+                    LazyVerticalGrid(
+                        columns = GridCells.Fixed(3),
+                        state = state.gridState,
+                        reverseLayout = reverseLayout,
+                        contentPadding = contentPadding,
+                        modifier = modifier,
+                    ) {
+                        items(items) { item ->
+                            Box(Modifier.size(50.dp).background(Color.Gray).testTag("item-$item"))
+                        }
+                    }
                 }
             }
         }
@@ -226,5 +283,185 @@ class GridDragSelectTest {
 
             state.gridState.firstVisibleItemIndex shouldBeGreaterThan 0
             grid.performTouchInput { up() }
+        }
+
+    @Test
+    fun horizontalGridDoesNotAutoScrollNearCrossAxisEdge() =
+        runComposeUiTest {
+            lateinit var state: DragSelectState<Int>
+            setLayoutGrid(horizontal = true, items = (0 until 60).toList(), enableAutoScroll = true) { state = it }
+
+            val grid = onNodeWithTag("grid")
+            grid.longPress(this, center(0))
+            // Bottom edge, but in the middle of the main axis.
+            grid.performTouchInput { moveTo(Offset(centerX, bottom - 2f)) }
+            mainClock.advanceTimeBy(1_000)
+            waitForIdle()
+
+            state.autoScrollSpeed.value shouldBe 0f
+            state.gridState.firstVisibleItemIndex shouldBe 0
+            grid.performTouchInput { up() }
+        }
+
+    @Test
+    fun horizontalGridInRtlAutoScrollsTowardsLeftEdge() =
+        runComposeUiTest {
+            lateinit var state: DragSelectState<Int>
+            setLayoutGrid(
+                horizontal = true,
+                items = (0 until 60).toList(),
+                enableAutoScroll = true,
+                layoutDirection = LayoutDirection.Rtl,
+            ) { state = it }
+
+            val grid = onNodeWithTag("grid")
+            grid.longPress(this, center(1))
+            grid.performTouchInput { moveTo(Offset(left + 2f, center(1).y)) }
+            mainClock.advanceTimeBy(1_000)
+            waitForIdle()
+
+            state.gridState.firstVisibleItemIndex shouldBeGreaterThan 0
+            grid.performTouchInput { up() }
+        }
+
+    @Test
+    fun horizontalGridDragSelectsRange() =
+        runComposeUiTest {
+            lateinit var state: DragSelectState<Int>
+            setLayoutGrid(horizontal = true) { state = it }
+
+            val grid = onNodeWithTag("grid")
+            grid.longPress(this, center(0))
+            grid.performTouchInput { moveTo(center(5)) }
+            waitForIdle()
+
+            state.selected.toSet() shouldBe (0..5).toSet()
+            grid.performTouchInput { up() }
+        }
+
+    @Test
+    fun horizontalGridInRtlDragSelectsRange() =
+        runComposeUiTest {
+            lateinit var state: DragSelectState<Int>
+            setLayoutGrid(horizontal = true, layoutDirection = LayoutDirection.Rtl) { state = it }
+
+            // Item 0 is on the right in RTL.
+            center(0).x shouldBeGreaterThan center(3).x
+
+            val grid = onNodeWithTag("grid")
+            grid.longPress(this, center(0))
+            grid.performTouchInput { moveTo(center(5)) }
+            waitForIdle()
+
+            state.selected.toSet() shouldBe (0..5).toSet()
+            grid.performTouchInput { up() }
+        }
+
+    @Test
+    fun verticalGridInRtlHitTestsCrossAxis() =
+        runComposeUiTest {
+            lateinit var state: DragSelectState<Int>
+            setLayoutGrid(horizontal = false, layoutDirection = LayoutDirection.Rtl) { state = it }
+
+            // Item 0 is on the right in RTL, so item 5 is on the left of the second row.
+            center(0).x shouldBeGreaterThan center(2).x
+
+            val grid = onNodeWithTag("grid")
+            grid.longPress(this, center(0))
+            grid.performTouchInput { moveTo(center(5)) }
+            waitForIdle()
+
+            state.selected.toSet() shouldBe (0..5).toSet()
+            grid.performTouchInput { up() }
+        }
+
+    @Test
+    fun horizontalGridDragPastLastItemSelectsThroughLast() =
+        runComposeUiTest {
+            lateinit var state: DragSelectState<Int>
+            setLayoutGrid(horizontal = true, items = (0 until 8).toList()) { state = it }
+
+            val grid = onNodeWithTag("grid")
+            grid.longPress(this, center(3))
+            // The empty area after the last column.
+            grid.performTouchInput { moveTo(Offset(center(7).x + 60f, center(1).y)) }
+            waitForIdle()
+
+            state.selected.toSet() shouldBe (3..7).toSet()
+            grid.performTouchInput { up() }
+        }
+
+    @Test
+    fun horizontalGridInRtlDragPastLastItemSelectsThroughLast() =
+        runComposeUiTest {
+            lateinit var state: DragSelectState<Int>
+            setLayoutGrid(
+                horizontal = true,
+                items = (0 until 8).toList(),
+                layoutDirection = LayoutDirection.Rtl,
+            ) { state = it }
+
+            val grid = onNodeWithTag("grid")
+            grid.longPress(this, center(3))
+            // The empty area after the last column, which is on the left in RTL.
+            grid.performTouchInput { moveTo(Offset(center(7).x - 60f, center(1).y)) }
+            waitForIdle()
+
+            state.selected.toSet() shouldBe (3..7).toSet()
+            grid.performTouchInput { up() }
+        }
+
+    @Test
+    fun reverseLayoutDragPastLastItemSelectsThroughLast() =
+        runComposeUiTest {
+            lateinit var state: DragSelectState<Int>
+            setLayoutGrid(horizontal = false, items = (0 until 8).toList(), reverseLayout = true) { state = it }
+
+            // The last row is at the top, so the empty area past it is above.
+            center(7).y shouldBeLessThan center(0).y
+
+            val grid = onNodeWithTag("grid")
+            grid.longPress(this, center(3))
+            grid.performTouchInput { moveTo(Offset(center(1).x, center(7).y - 60f)) }
+            waitForIdle()
+
+            state.selected.toSet() shouldBe (3..7).toSet()
+            grid.performTouchInput { up() }
+        }
+
+    @Test
+    fun reverseLayoutWithContentPaddingHitTestsCorrectItem() =
+        runComposeUiTest {
+            lateinit var state: DragSelectState<Int>
+            setLayoutGrid(
+                horizontal = false,
+                reverseLayout = true,
+                contentPadding = PaddingValues(top = 10.dp, bottom = 25.dp),
+            ) { state = it }
+
+            val grid = onNodeWithTag("grid")
+            // Near the top edge of item 4, which would be item 7 if the bottom padding were ignored.
+            grid.longPress(this, Offset(center(4).x, center(4).y - 20f))
+            grid.performTouchInput { up() }
+
+            state.selected shouldBe listOf(4)
+        }
+
+    @Test
+    fun horizontalReverseLayoutWithContentPaddingHitTestsCorrectItem() =
+        runComposeUiTest {
+            lateinit var state: DragSelectState<Int>
+            setLayoutGrid(
+                horizontal = true,
+                reverseLayout = true,
+                contentPadding = PaddingValues(start = 10.dp, end = 25.dp),
+            ) { state = it }
+
+            val grid = onNodeWithTag("grid")
+            // Near the left edge of item 4, which would be item 7 if the end padding were ignored.
+            grid.longPress(this, Offset(center(4).x - 20f, center(4).y))
+            grid.performTouchInput { up() }
+
+            state.selected shouldBe listOf(4)
         }
 }

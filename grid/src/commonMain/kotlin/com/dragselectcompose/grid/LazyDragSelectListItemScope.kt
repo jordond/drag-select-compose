@@ -43,7 +43,7 @@ public class LazyDragSelectListItemScope<Item>(
      * @param[animateSelection] Whether to animate the padding and shape when selected.
      * @param[animateSelectionOptions] The options to be used when animating the selection.
      * @param[aspectRatio] The aspect ratio applied to the content, or null to let the content size itself.
-     * @param[content] The content to be rendered passes `true` if item is selected.
+     * @param[content] The content to be rendered, which receives `true` when the item is selected.
      */
     @Composable
     public fun SelectableItem(
@@ -81,6 +81,10 @@ public class LazyDragSelectListItemScope<Item>(
      * Wrapper around [LazyItemScope.animateItem].
      *
      * @see LazyItemScope.animateItem
+     * @param[fadeInSpec] the animation spec used when the item appears, or null to disable the fade in.
+     * @param[placementSpec] the animation spec used when the item moves, or null to disable the placement animation.
+     * @param[fadeOutSpec] the animation spec used when the item disappears, or null to disable the fade out.
+     * @return A [Modifier] that animates the item.
      */
     public fun Modifier.animateItem(
         fadeInSpec: FiniteAnimationSpec<Float>? = spring(stiffness = Spring.StiffnessMediumLow),
