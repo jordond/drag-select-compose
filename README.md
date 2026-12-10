@@ -5,7 +5,7 @@
 [![Build](https://github.com/jordond/drag-select-compose/actions/workflows/ci.yml/badge.svg)](https://github.com/jordond/drag-select-compose/actions/workflows/ci.yml)
 [![License](https://img.shields.io/github/license/jordond/drag-select-compose)](http://www.apache.org/licenses/LICENSE-2.0)
 
-[![Compose Multiplatform](https://img.shields.io/badge/Compose%20Multiplatform-v1.10.0-blue)](https://github.com/JetBrains/compose-multiplatform)
+[![Compose Multiplatform](https://img.shields.io/badge/Compose%20Multiplatform-v1.13.0-blue)](https://github.com/JetBrains/compose-multiplatform)
 ![badge-android](http://img.shields.io/badge/platform-android-6EDB8D.svg?style=flat)
 ![badge-ios](http://img.shields.io/badge/platform-ios-CDCDCD.svg?style=flat)
 ![badge-desktop](http://img.shields.io/badge/platform-desktop-DB413D.svg?style=flat)
@@ -19,11 +19,13 @@ multi-selection in your Compose apps.
 ## Table of Contents
 
 - [Platforms](#platforms)
+- [Requirements](#requirements)
 - [Inspiration](#inspiration)
 - [Setup](#setup)
     - [Single Platform](#single-platform)
     - [Multiplatform](#multiplatform)
     - [Version Catalog](#version-catalog)
+- [Migrating](#migrating)
 - [Usage](#usage)
 - [Extensions](#extensions)
 - [Grid Wrapper](#wrapper)
@@ -40,6 +42,23 @@ This library is written for Compose Multiplatform, and can be used on the follow
 - iOS
 - JVM (Desktop)
 - JavaScript/wasm (Browser)
+
+Every artifact is published for every platform:
+
+| Artifact | Android | iOS (arm64, simulatorArm64) | Desktop (JVM) | JS (browser) | wasmJs (browser) |
+|---|:---:|:---:|:---:|:---:|:---:|
+| `core` | yes | yes | yes | yes | yes |
+| `extensions` | yes | yes | yes | yes | yes |
+| `grid` | yes | yes | yes | yes | yes |
+| `dragselect` | yes | yes | yes | yes | yes |
+
+## Requirements
+
+- Android `minSdk` 24, built against `compileSdk` 37.1
+- Android Gradle Plugin 9.1 or newer
+- Kotlin 2.5 or newer for projects that consume the klibs (iOS, JS and wasmJs)
+- Compose Multiplatform 1.13 or newer
+- iOS on `iosArm64` and `iosSimulatorArm64` only, `iosX64` is no longer published
 
 ## Inspiration
 
@@ -63,18 +82,18 @@ file:
 ```kotlin
 dependencies {
     // Includes the core functionality along with all of the optional modules
-    implementation("com.dragselectcompose:dragselect:3.3.0")
+    implementation("com.dragselectcompose:dragselect:4.0.0")
 
     // Or use the modules you want
 
     // Core functionality
-    implementation("com.dragselectcompose:core:3.3.0")
+    implementation("com.dragselectcompose:core:4.0.0")
 
     // Optional extensions for adding semantics and toggle Modifiers to Grid items
-    implementation("com.dragselectcompose:extensions:3.3.0")
+    implementation("com.dragselectcompose:extensions:4.0.0")
 
     // Optional wrappers around LazyGrid that implement the selection UI for you
-    implementation("com.dragselectcompose:grid:3.3.0")
+    implementation("com.dragselectcompose:grid:4.0.0")
 }
 ```
 
@@ -88,18 +107,18 @@ kotlin {
         commonMain {
             dependencies {
                 // Includes the core functionality along with all of the optional modules
-                implementation("com.dragselectcompose:dragselect:3.3.0")
+                implementation("com.dragselectcompose:dragselect:4.0.0")
 
                 // Or use the modules you want
 
                 // Core functionality
-                implementation("com.dragselectcompose:core:3.3.0")
+                implementation("com.dragselectcompose:core:4.0.0")
 
                 // Optional extensions for adding semantics and toggle Modifiers to Grid items
-                implementation("com.dragselectcompose:extensions:3.3.0")
+                implementation("com.dragselectcompose:extensions:4.0.0")
 
                 // Optional wrappers around LazyGrid that implement the selection UI for you
-                implementation("com.dragselectcompose:grid:3.3.0")
+                implementation("com.dragselectcompose:grid:4.0.0")
             }
         }
     }
@@ -112,7 +131,7 @@ For the supported platforms, see the badges at the top of the README.
 
 ```toml
 [versions]
-dragselectcompose = "3.3.0"
+dragselectcompose = "4.0.0"
 
 [libraries]
 dragselect = { module = "com.dragselectcompose:dragselect", version.ref = "dragselectcompose" }
@@ -120,6 +139,10 @@ dragselect-core = { module = "com.dragselectcompose:core", version.ref = "dragse
 dragselect-extensions = { module = "com.dragselectcompose:extensions", version.ref = "dragselectcompose" }
 dragselect-grid = { module = "com.dragselectcompose:grid", version.ref = "dragselectcompose" }
 ```
+
+## Migrating
+
+Upgrading from 3.x? See the [4.0.0 migration guide](docs/migration-4.0.0.md).
 
 ## Usage
 
@@ -188,8 +211,7 @@ fun MyGrid(models: List<Model>) {
 }
 ```
 
-You can see a full basic example
-in [`BasicDragSelectPhotoGrid`](demo/android/src/main/kotlin/com/dragselectcompose/demo/BasicDragSelectPhotoGrid.kt).
+The [demo app](demo/kmm) shows the library in use.
 
 ## Extensions
 
@@ -225,8 +247,7 @@ fun MyGrid(models: List<Model>) {
 }
 ```
 
-You can see a full extensions example
-in [`ExtensionsDragSelectPhotoGrid`](demo/android/src/main/kotlin/com/dragselectcompose/demo/ExtensionsDragSelectPhotoGrid.kt).
+The [demo app](demo/kmm) shows the library in use.
 
 ## Wrapper
 
@@ -266,29 +287,18 @@ See the documentation for `LazyDragSelectVerticalGrid` and `SelectableItem` for 
 can customize.
 
 You can see a full example
-in [`LazyDragSelectPhotoGrid`](demo/android/src/main/kotlin/com/dragselectcompose/demo/LazyDragSelectPhotoGrid.kt)
+in [`PhotoGrid`](demo/kmm/shared/src/commonMain/kotlin/com/dragselectcompose/demo/PhotoGrid.kt).
 
 ## Demo
 
-To run a demo for the library you can look inside of `/demo` to see a standard Android application,
-and a Compose Multiplatform application.
-
-### Android Demo
-
-A demo app is included in the `:demo:android` module, run it by following these steps:
+The demo is a Compose Multiplatform app in `demo/kmm`, with Android, desktop, iOS and web targets.
 
 ```shell
 git clone git@github.com:jordond/drag-select-compose.git drag-select-compose
 cd drag-select-compose
-./gradlew assembleRelease
+./gradlew :demo:kmm:androidApp:installDebug   # Android
+./gradlew :demo:kmm:desktopApp:run            # Desktop
 ```
-
-Then install the `demo/android/build/outputs/apk/release/demo-release.apk` file on your device.
-
-### Multiplatform Demo
-
-The demo is inside of `:demo:kmm` module. In order to run it you should have the latest version of
-Android Studio installed.
 
 Check out [the README](demo/README.md) for more information.
 

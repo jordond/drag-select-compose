@@ -18,35 +18,108 @@ concurrency:
   cancel-in-progress: true
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   verify:
     name: "Verify"
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - name: Checkout
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: setup-java
-        uses: actions/setup-java@v6
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           java-version: 17
           distribution: temurin
 
       - name: Setup Gradle
-        uses: gradle/actions/setup-gradle@v6
+        uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
         with:
           cache-provider: basic
 
-      - name: ABI Validation
-        run: ./gradlew checkKotlinAbi --scan
+      - name: Gradle Wrapper Validation
+        uses: gradle/actions/wrapper-validation@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
 
-      - name: Formatting
-        run: ./gradlew spotlessCheck --scan
+      - name: Check the CI scripts
+        run: python3 -B -m unittest discover -s .github/tests -v
 
-      - name: Lint
-        run: ./gradlew lint --scan
+      - name: Format, ABI and lint
+        run: ./gradlew spotlessCheck checkKotlinAbi lint --scan
+
+      - name: Upload reports
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: verify-reports
+          path: |
+            **/build/reports/
+          if-no-files-found: ignore
+          retention-days: 7
+
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        config: [
+          { target: "jvm", os: "ubuntu-latest", tasks: "jvmTest", chrome: false },
+          { target: "android-host", os: "ubuntu-latest", tasks: "testAndroidHostTest", chrome: false },
+          { target: "ios-simulator", os: "macos-latest", tasks: "iosSimulatorArm64Test", chrome: false },
+          { target: "web", os: "ubuntu-latest", tasks: "jsTest wasmJsTest", chrome: true }
+        ]
+    runs-on: ${{ matrix.config.os }}
+    name: Test ${{ matrix.config.target }}
+    needs: verify
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: setup-java
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          java-version: 17
+          distribution: temurin
+
+      - name: Cache Konan
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.konan/caches
+            ~/.konan/dependencies
+            ~/.konan/kotlin-native-prebuilt-*
+          key: ${{ runner.os }}-konan-${{ hashFiles('gradle/libs.versions.toml') }}
+          restore-keys: |
+            ${{ runner.os }}-konan-
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+        with:
+          cache-provider: basic
+
+      - name: Setup headless Chrome
+        if: matrix.config.chrome
+        uses: browser-actions/setup-chrome@48ad923757ca74d66703209fe939badbdf80f2f4 # v2.2.0
+
+      - name: Run ${{ matrix.config.target }} tests
+        run: ./gradlew ${{ matrix.config.tasks }} --scan
+
+      - name: Upload test reports
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: test-reports-${{ matrix.config.target }}
+          path: |
+            **/build/reports/tests/
+            **/build/test-results/
+          if-no-files-found: ignore
+          retention-days: 7
 
   build:
     strategy:
@@ -60,18 +133,21 @@ jobs:
     runs-on: ${{ matrix.config.os }}
     name: Build ${{ matrix.config.target }}
     needs: verify
+    timeout-minutes: 45
     steps:
       - name: Checkout
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: setup-java
-        uses: actions/setup-java@v6
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           java-version: 17
           distribution: temurin
 
       - name: Setup Gradle
-        uses: gradle/actions/setup-gradle@v6
+        uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
         with:
           cache-provider: basic
 

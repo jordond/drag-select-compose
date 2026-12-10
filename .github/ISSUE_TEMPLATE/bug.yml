@@ -1,0 +1,74 @@
+name: Bug report
+description: Something drag-select does that it should not
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Please check the existing issues first, closed ones included:
+        https://github.com/jordond/drag-select-compose/issues?q=is%3Aissue
+  - type: input
+    attributes:
+      label: Library version
+      description: The released version, or the commit SHA if you are on a branch.
+      placeholder: 4.0.0
+    validations:
+      required: true
+  - type: input
+    attributes:
+      label: Compose Multiplatform version
+      placeholder: 1.13.0
+    validations:
+      required: true
+  - type: dropdown
+    attributes:
+      label: Platforms
+      description: Where it goes wrong. Pick every one you tried.
+      multiple: true
+      options:
+        - Android
+        - iOS
+        - Desktop (JVM)
+        - Browser (js)
+        - Browser (wasmJs)
+    validations:
+      required: true
+  - type: dropdown
+    attributes:
+      label: Grid type
+      description: Which API you are using.
+      multiple: true
+      options:
+        - LazyVerticalGrid with Modifier.gridDragSelect
+        - LazyHorizontalGrid with Modifier.gridDragSelect
+        - LazyDragSelectVerticalGrid
+        - LazyDragSelectHorizontalGrid
+        - Other
+    validations:
+      required: true
+  - type: dropdown
+    attributes:
+      label: Reproducible in the demo app?
+      options:
+        - "Yes"
+        - "No"
+        - Not tested
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: Steps to reproduce
+      description: Code beats prose here.
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: What you expected
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: What happened
+      description: Include the stack trace if there is one.
+    validations:
+      required: true

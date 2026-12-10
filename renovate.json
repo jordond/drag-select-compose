@@ -1,20 +1,180 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
   "extends": [
-    "config:recommended"
+    "config:recommended",
+    "helpers:pinGitHubActionDigestsToSemver"
   ],
   "labels": [
     "dependencies"
   ],
+  "semanticCommits": "enabled",
+  "semanticCommitType": "chore",
+  "semanticCommitScope": "deps",
+  "minimumReleaseAge": "3 days",
+  "prHourlyLimit": 0,
+  "osvVulnerabilityAlerts": true,
+  "vulnerabilityAlerts": {
+    "labels": [
+      "dependencies",
+      "security"
+    ],
+    "minimumReleaseAge": null,
+    "automerge": false
+  },
+  "customManagers": [
+    {
+      "customType": "regex",
+      "description": "Install snippets and version catalog entry in the README follow the latest release on Maven Central.",
+      "managerFilePatterns": ["/^README\\.md$/"],
+      "matchStrings": [
+        "\"com\\.dragselectcompose:[\\w-]+:(?<currentValue>[^\"]+)\"",
+        "dragselectcompose = \"(?<currentValue>[^\"]+)\""
+      ],
+      "depNameTemplate": "com.dragselectcompose:dragselect",
+      "datasourceTemplate": "maven"
+    },
+    {
+      "customType": "regex",
+      "description": "Kotlin badge in the README, grouped with the Kotlin bump.",
+      "managerFilePatterns": ["/^README\\.md$/"],
+      "matchStrings": ["badge/kotlin-v(?<currentValue>[^-]+)-blue"],
+      "depNameTemplate": "org.jetbrains.kotlin:kotlin-gradle-plugin",
+      "datasourceTemplate": "maven"
+    },
+    {
+      "customType": "regex",
+      "description": "Compose Multiplatform badge in the README, grouped with the Compose bump.",
+      "managerFilePatterns": ["/^README\\.md$/"],
+      "matchStrings": ["badge/Compose%20Multiplatform-v(?<currentValue>[^-]+)-blue"],
+      "depNameTemplate": "org.jetbrains.compose:compose-gradle-plugin",
+      "datasourceTemplate": "maven"
+    }
+  ],
   "packageRules": [
     {
+      "description": "Compose snapshots and dev builds are not release candidates.",
+      "matchPackageNames": ["org.jetbrains.compose{/,}**"],
+      "allowedVersions": "!/-(SNAPSHOT|dev)/"
+    },
+    {
+      "description": "Poko, the compose compiler and KSP are tied to the Kotlin version.",
       "groupName": "Kotlin",
       "matchPackageNames": [
         "androidx.compose.compiler{/,}**",
         "com.google.devtools.ksp{/,}**",
-        "org.jetbrains.kotlin{/,}**",
-        "org.jetbrains.kotlinx:binary-compatibility-validator{/,}**"
+        "dev.drewhamilton.poko{/,}**",
+        "org.jetbrains.kotlin{/,}**"
       ]
+    },
+    {
+      "groupName": "Compose Multiplatform",
+      "matchPackageNames": [
+        "org.jetbrains.compose{/,}**"
+      ]
+    },
+    {
+      "groupName": "Android Gradle Plugin",
+      "matchPackageNames": [
+        "com.android.tools.build{/,}**",
+        "com.android.application{/,}**",
+        "com.android.kotlin.multiplatform.library{/,}**"
+      ]
+    },
+    {
+      "groupName": "androidx",
+      "matchPackageNames": [
+        "androidx.activity{/,}**",
+        "androidx.appcompat{/,}**",
+        "androidx.core{/,}**"
+      ]
+    },
+    {
+      "groupName": "ktor",
+      "matchPackageNames": [
+        "io.ktor{/,}**"
+      ]
+    },
+    {
+      "groupName": "coil",
+      "matchPackageNames": [
+        "io.coil-kt.coil3{/,}**"
+      ]
+    },
+    {
+      "groupName": "build plugins",
+      "matchPackageNames": [
+        "org.jetbrains.dokka{/,}**",
+        "com.vanniktech{/,}**",
+        "com.diffplug{/,}**",
+        "com.pinterest.ktlint{/,}**",
+        "io.github.ben-manes.versions{/,}**",
+        "org.jetbrains.kotlinx.binary-compatibility-validator{/,}**",
+        "org.jetbrains.kotlinx:binary-compatibility-validator{/,}**",
+        "com.gradle{/,}**"
+      ]
+    },
+    {
+      "matchManagers": ["gradle-wrapper"],
+      "groupName": "gradle wrapper"
+    },
+    {
+      "matchManagers": ["github-actions"],
+      "groupName": "github actions",
+      "semanticCommitType": "ci",
+      "semanticCommitScope": "deps"
+    },
+    {
+      "description": "Merge minor and patch updates of stable packages once every check passes.",
+      "matchUpdateTypes": ["minor", "patch", "digest", "pin", "pinDigest"],
+      "matchCurrentVersion": "!/^v?0/",
+      "automerge": true,
+      "automergeType": "pr",
+      "automergeStrategy": "squash",
+      "platformAutomerge": false
+    },
+    {
+      "description": "Anything on the Gradle plugin classpath or in the workflows runs in the publish pipeline next to the signing and Maven Central secrets, so it always needs a review.",
+      "matchManagers": ["github-actions", "gradle-wrapper"],
+      "automerge": false
+    },
+    {
+      "matchPackageNames": [
+        "androidx.compose.compiler{/,}**",
+        "com.google.devtools.ksp{/,}**",
+        "dev.drewhamilton.poko{/,}**",
+        "org.jetbrains.kotlin{/,}**",
+        "org.jetbrains.compose{/,}**",
+        "com.android.tools.build{/,}**",
+        "com.android.application{/,}**",
+        "com.android.kotlin.multiplatform.library{/,}**",
+        "org.jetbrains.dokka{/,}**",
+        "com.vanniktech{/,}**",
+        "com.diffplug{/,}**",
+        "com.pinterest.ktlint{/,}**",
+        "io.github.ben-manes.versions{/,}**",
+        "org.jetbrains.kotlinx.binary-compatibility-validator{/,}**",
+        "org.jetbrains.kotlinx:binary-compatibility-validator{/,}**",
+        "com.gradle{/,}**",
+        "org.gradle.toolchains{/,}**"
+      ],
+      "matchUpdateTypes": ["major", "minor", "patch", "digest", "pin", "pinDigest"],
+      "automerge": false
+    },
+    {
+      "description": "0.x minors can break.",
+      "matchUpdateTypes": ["minor"],
+      "matchCurrentVersion": "/^v?0\\./",
+      "automerge": false
+    },
+    {
+      "description": "Majors always need a review.",
+      "matchUpdateTypes": ["major"],
+      "automerge": false
+    },
+    {
+      "description": "Pre-release bumps can change API, so they need a review.",
+      "matchCurrentVersion": "/-/",
+      "automerge": false
     }
   ]
 }
