@@ -139,39 +139,6 @@ public fun <Item> Modifier.gridDragSelect(
     }
 
 /**
- * A [Modifier] that enables drag selection for a [LazyGridState].
- *
- * Kept for binary compatibility with callers compiled before `contentPadding` was added.
- *
- * @param[Item] The type of item in the grid.
- * @param[items] The list of items in the grid.
- * @param[state] The [DragSelectState] for maintaining state
- * @param[enableAutoScroll] Whether to enable auto-scrolling when dragging near the edge of the grid.
- * @param[autoScrollThreshold] The distance from the edge of the grid to start auto-scrolling.
- * @param[enableHaptics] Whether to enable haptic feedback when dragging.
- * @param[hapticFeedback] The [HapticFeedback] to use, defaults to [GridDragSelectDefaults.hapticsFeedback].
- * @return A [Modifier] that enables drag selection for a [LazyGridState].
- */
-@Deprecated("Kept for binary compatibility.", level = DeprecationLevel.HIDDEN)
-public fun <Item> Modifier.gridDragSelect(
-    items: List<Item>,
-    state: DragSelectState<Item>,
-    enableAutoScroll: Boolean = true,
-    autoScrollThreshold: Float? = null,
-    enableHaptics: Boolean = true,
-    hapticFeedback: HapticFeedback? = null,
-): Modifier =
-    gridDragSelect(
-        items = items,
-        state = state,
-        enableAutoScroll = enableAutoScroll,
-        autoScrollThreshold = autoScrollThreshold,
-        enableHaptics = enableHaptics,
-        hapticFeedback = hapticFeedback,
-        contentPadding = PaddingValues(0.dp),
-    )
-
-/**
  * Calculates the auto-scroll speed based on the current drag position.
  *
  * The distance is measured from the edges of the grid container, so the content padding counts as part of the
