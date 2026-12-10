@@ -34,14 +34,18 @@ import kotlinx.coroutines.isActive
  * ```
  * val items: List<Int> = (0..100).map { it }
  *
+ * val padding = PaddingValues(16.dp)
+ *
  * LazyVerticalGrid(
  *     state = dragSelectState.lazyGridState,
  *     columns = GridCells.Adaptive(minSize = 128.dp),
+ *     contentPadding = padding,
  *     verticalArrangement = Arrangement.spacedBy(3.dp),
  *     horizontalArrangement = Arrangement.spacedBy(3.dp),
  *     modifier = modifier.gridDragSelect(
  *         items = items,
  *         state = dragSelectState,
+ *         contentPadding = padding,
  *     ),
  * ) {
  *    // Build your gird
