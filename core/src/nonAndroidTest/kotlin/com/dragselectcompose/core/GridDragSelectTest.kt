@@ -12,6 +12,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.changedToUpIgnoreConsumed
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
@@ -36,15 +39,18 @@ class GridDragSelectTest {
         items: List<Int> = this@GridDragSelectTest.items,
         horizontal: Boolean = false,
         reverseLayout: Boolean = false,
+        initialSelection: List<Int> = emptyList(),
+        outerModifier: Modifier = Modifier,
         onState: (DragSelectState<Int>) -> Unit,
     ) {
         setContent {
-            val state = rememberDragSelectState<Int>()
+            val state = rememberDragSelectState<Int>(initialSelection = initialSelection)
             onState(state)
             val modifier =
                 Modifier
                     .size(if (horizontal) 200.dp else 150.dp, if (horizontal) 150.dp else 200.dp)
                     .testTag("grid")
+                    .then(outerModifier)
                     .gridDragSelect(
                         items = items,
                         state = state,
@@ -93,6 +99,23 @@ class GridDragSelectTest {
         onNodeWithTag("grid").performMultiModalInput {
             key { keyDown(Key.ShiftLeft) }
             mouse { click(at) }
+            key { keyUp(Key.ShiftLeft) }
+        }
+        waitForIdle()
+    }
+
+    private fun ComposeUiTest.shiftLongPress(index: Int) {
+        val grid = onNodeWithTag("grid")
+        grid.performMultiModalInput {
+            key { keyDown(Key.ShiftLeft) }
+            mouse {
+                moveTo(center(index))
+                press()
+            }
+        }
+        mainClock.advanceTimeBy(1_000)
+        grid.performMultiModalInput {
+            mouse { release() }
             key { keyUp(Key.ShiftLeft) }
         }
         waitForIdle()
@@ -406,6 +429,85 @@ class GridDragSelectTest {
             shiftClick(Offset(10f, 10f))
 
             state.selected shouldBe emptyList()
+            state.inSelectionMode shouldBe true
+        }
+
+    @Test
+    fun shiftClickRangesFromInitialSelection() =
+        runComposeUiTest {
+            lateinit var state: DragSelectState<Int>
+            setGrid(initialSelection = listOf(0, 2)) { state = it }
+
+            shiftClick(center(5))
+
+            state.selected.toSet() shouldBe setOf(0, 2, 3, 4, 5)
+        }
+
+    @Test
+    fun shiftClickAfterSelectionEmptiedIgnoresOldAnchor() =
+        runComposeUiTest {
+            lateinit var state: DragSelectState<Int>
+            setGrid { state = it }
+
+            longPressAndRelease(1)
+            runOnIdle {
+                state.removeSelected(1)
+                state.enableSelectionMode()
+            }
+            shiftClick(center(7))
+
+            state.selected shouldBe listOf(7)
+        }
+
+    @Test
+    fun cancelledShiftClickDoesNotSelectRange() =
+        runComposeUiTest {
+            lateinit var state: DragSelectState<Int>
+            // A cancelled gesture reaches the detector as a release that is already consumed, so consume the
+            // release before the grid sees it to stand in for a cancel.
+            val consumeRelease =
+                Modifier.pointerInput(Unit) {
+                    awaitPointerEventScope {
+                        while (true) {
+                            awaitPointerEvent(PointerEventPass.Initial).changes.forEach { change ->
+                                if (change.changedToUpIgnoreConsumed()) change.consume()
+                            }
+                        }
+                    }
+                }
+            setGrid(outerModifier = consumeRelease) { state = it }
+
+            longPressAndRelease(1)
+            shiftClick(center(7))
+
+            state.selected shouldBe listOf(1)
+            state.shiftClickInProgress shouldBe false
+        }
+
+    @Test
+    fun shiftLongPressOnSelectedItemActsAsShiftClick() =
+        runComposeUiTest {
+            lateinit var state: DragSelectState<Int>
+            setGrid { state = it }
+
+            longPressAndRelease(1)
+            shiftClick(center(5))
+            shiftLongPress(3)
+
+            state.selected.toSet() shouldBe (1..5).toSet()
+            state.dragState.isDragging shouldBe false
+            state.anchorKey shouldBe 3
+        }
+
+    @Test
+    fun shiftLongPressOutsideSelectionModeStartsSelection() =
+        runComposeUiTest {
+            lateinit var state: DragSelectState<Int>
+            setGrid { state = it }
+
+            shiftLongPress(4)
+
+            state.selected shouldBe listOf(4)
             state.inSelectionMode shouldBe true
         }
 }

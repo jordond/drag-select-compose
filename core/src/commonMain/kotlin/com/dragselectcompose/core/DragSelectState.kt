@@ -221,12 +221,16 @@ public class DragSelectState<Item>(
 
     /**
      * Updates the selected items.
+     * When the current shift+click anchor is not in [selected], it is cleared and the last selected item is used
+     * as the start of the next range instead.
      *
      * @param[selected] The new selected items.
      */
     public fun updateSelected(selected: List<Item>) {
         selectedState = selected
-        clearAnchorIfEmpty()
+        if (anchorKey != null && selected.none { compareSelector(it) == anchorKey }) {
+            anchorKey = null
+        }
 
         if (selectedState.isEmpty() && manualSelectionMode) {
             manualSelectionMode = false

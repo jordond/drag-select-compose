@@ -18,6 +18,7 @@ import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerInputChange
 import androidx.compose.ui.input.pointer.PointerInputScope
 import androidx.compose.ui.input.pointer.PointerType
+import androidx.compose.ui.input.pointer.changedToUpIgnoreConsumed
 import androidx.compose.ui.input.pointer.isPrimaryPressed
 import androidx.compose.ui.input.pointer.isShiftPressed
 import androidx.compose.ui.input.pointer.pointerInput
@@ -135,7 +136,9 @@ public fun <Item> Modifier.gridDragSelect(
  * also react to the click. Clicks without shift, outside selection mode, not on an item, or with a mouse button
  * other than the primary one are left untouched. A shift press on an item in selection mode is handled here until
  * release, however long it is held, and [DragSelectState.shiftClickInProgress] keeps the long-press drag from
- * starting meanwhile. The range is only selected when the pointer stays within touch slop of where it went down.
+ * starting meanwhile. A shift long-press therefore behaves like a shift click, even on an item that is already
+ * selected. The range is only selected when the pointer is released within touch slop of where it went down, and
+ * not when the gesture is cancelled.
  *
  * @param[state] The [DragSelectState] to update.
  * @param[items] Provides the current list of items in the grid.
@@ -159,7 +162,10 @@ private suspend fun <Item> PointerInputScope.detectShiftClick(
             do {
                 val next = awaitPointerEvent(PointerEventPass.Initial)
                 next.changes.forEach { change ->
-                    if ((change.position - down.position).getDistance() > viewConfiguration.touchSlop) {
+                    val moved = (change.position - down.position).getDistance() > viewConfiguration.touchSlop
+                    // A cancelled gesture arrives as a release that is already consumed.
+                    val cancelled = change.changedToUpIgnoreConsumed() && change.isConsumed
+                    if (moved || cancelled) {
                         isClick = false
                     }
                     change.consume()
