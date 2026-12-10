@@ -344,4 +344,56 @@ class DragSelectStateTest {
 
         state.anchorKey shouldBe 5
     }
+
+    @Test
+    fun removingLastSelectedClearsAnchor() {
+        val state = stateOf<Int>()
+        state.addSelected(3)
+
+        state.removeSelected(3)
+
+        state.anchorKey shouldBe null
+    }
+
+    @Test
+    fun updateSelectedToEmptyClearsAnchor() {
+        val state = stateOf<Int>()
+        state.addSelected(3)
+
+        state.updateSelected(emptyList())
+
+        state.anchorKey shouldBe null
+    }
+
+    @Test
+    fun selectRangeAfterSelectionEmptiedIgnoresOldAnchor() {
+        val state = stateOf<Int>()
+        state.addSelected(2)
+        state.removeSelected(2)
+        state.enableSelectionMode()
+
+        state.selectRange((0..9).toList(), 6)
+
+        state.selected shouldBe listOf(6)
+    }
+
+    @Test
+    fun selectRangeWithoutAnchorUsesLastSelectedItem() {
+        val state = stateOf(listOf(1, 3))
+
+        state.selectRange((0..9).toList(), 6)
+
+        state.selected shouldBe listOf(1, 3, 4, 5, 6)
+    }
+
+    @Test
+    fun selectRangeOnEmptyItemsIsNoOp() {
+        val state = stateOf<Int>()
+        state.enableSelectionMode()
+
+        state.selectRange(emptyList(), 0)
+
+        state.selected shouldBe emptyList()
+        state.anchorKey shouldBe null
+    }
 }

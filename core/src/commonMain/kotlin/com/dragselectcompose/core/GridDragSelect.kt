@@ -1,5 +1,6 @@
 package com.dragselectcompose.core
 
+import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
@@ -16,6 +17,8 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerInputChange
 import androidx.compose.ui.input.pointer.PointerInputScope
+import androidx.compose.ui.input.pointer.PointerType
+import androidx.compose.ui.input.pointer.isPrimaryPressed
 import androidx.compose.ui.input.pointer.isShiftPressed
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.round
@@ -93,6 +96,8 @@ public fun <Item> Modifier.gridDragSelect(
         }.pointerInput(Unit) {
             detectDragGesturesAfterLongPress(
                 onDragStart = { offset ->
+                    if (state.shiftClickInProgress) return@detectDragGesturesAfterLongPress
+
                     state.gridState.itemIndexAtPosition(offset)?.let { startIndex ->
                         val item = currentItems.getOrNull(startIndex)
                         if (item != null && state.selected.contains(item).not()) {
@@ -127,8 +132,10 @@ public fun <Item> Modifier.gridDragSelect(
  * from the anchor to the clicked item with [DragSelectState.selectRange].
  *
  * Events are read and consumed in [PointerEventPass.Initial], so child click handlers such as `toggleable` do not
- * also react to the click. Clicks without shift, outside selection mode, or not on an item are left untouched. A
- * shift press on an item in selection mode is handled here until release, however long it is held.
+ * also react to the click. Clicks without shift, outside selection mode, not on an item, or with a mouse button
+ * other than the primary one are left untouched. A shift press on an item in selection mode is handled here until
+ * release, however long it is held, and [DragSelectState.shiftClickInProgress] keeps the long-press drag from
+ * starting meanwhile. The range is only selected when the pointer stays within touch slop of where it went down.
  *
  * @param[state] The [DragSelectState] to update.
  * @param[items] Provides the current list of items in the grid.
@@ -139,17 +146,32 @@ private suspend fun <Item> PointerInputScope.detectShiftClick(
 ) {
     awaitEachGesture {
         val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
-        if (!currentEvent.keyboardModifiers.isShiftPressed || !state.inSelectionMode) return@awaitEachGesture
+        val event = currentEvent
+        if (!event.keyboardModifiers.isShiftPressed || !state.inSelectionMode) return@awaitEachGesture
+        if (down.type == PointerType.Mouse && !event.buttons.isPrimaryPressed) return@awaitEachGesture
 
         val index = state.gridState.itemIndexAtPosition(down.position) ?: return@awaitEachGesture
         down.consume()
+        state.shiftClickInProgress = true
 
-        do {
-            val event = awaitPointerEvent(PointerEventPass.Initial)
-            event.changes.forEach { it.consume() }
-        } while (event.changes.any { it.pressed })
+        try {
+            var isClick = true
+            do {
+                val next = awaitPointerEvent(PointerEventPass.Initial)
+                next.changes.forEach { change ->
+                    if ((change.position - down.position).getDistance() > viewConfiguration.touchSlop) {
+                        isClick = false
+                    }
+                    change.consume()
+                }
+            } while (next.changes.any { it.pressed })
 
-        state.selectRange(items(), index)
+            if (isClick) {
+                state.selectRange(items(), index)
+            }
+        } finally {
+            state.shiftClickInProgress = false
+        }
     }
 }
 
@@ -181,9 +203,10 @@ private fun LazyGridState.calculateScrollSpeed(
  * @return The index of the item that was hit by the drag.
  */
 private fun LazyGridState.itemIndexAtPosition(hitPoint: Offset): Int? {
+    val layoutPoint = toLayoutPosition(hitPoint).round()
     val found =
         layoutInfo.visibleItemsInfo.find { itemInfo ->
-            itemInfo.size.toIntRect().contains(hitPoint.round() - itemInfo.offset)
+            itemInfo.size.toIntRect().contains(layoutPoint - itemInfo.offset)
         }
 
     return found?.index
@@ -215,7 +238,26 @@ private fun LazyGridState.isPastLastItem(hitPoint: Offset): Boolean {
             ?: return false
 
     // Determine if we have dragged past the last item in the list
-    return hitPoint.y > lastItem.offset.y
+    return toLayoutPosition(hitPoint).y > lastItem.offset.y
+}
+
+/**
+ * Converts a point in the grid's visual space to the space used by [LazyGridState.layoutInfo] item offsets.
+ *
+ * With [androidx.compose.foundation.lazy.grid.LazyGridLayoutInfo.reverseLayout], item offsets are still
+ * measured from the start of the main axis, so the main axis coordinate is mirrored across the viewport.
+ *
+ * @param[hitPoint] The point in the grid's visual space.
+ * @return The point in the item offset space.
+ */
+private fun LazyGridState.toLayoutPosition(hitPoint: Offset): Offset {
+    if (!layoutInfo.reverseLayout) return hitPoint
+
+    val viewport = layoutInfo.viewportSize
+    return when (layoutInfo.orientation) {
+        Orientation.Vertical -> hitPoint.copy(y = viewport.height - hitPoint.y)
+        Orientation.Horizontal -> hitPoint.copy(x = viewport.width - hitPoint.x)
+    }
 }
 
 /**

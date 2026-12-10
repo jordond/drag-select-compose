@@ -4,6 +4,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyGridScope
+import androidx.compose.foundation.lazy.grid.LazyHorizontalGrid
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.ui.Modifier
@@ -13,6 +15,7 @@ import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.MouseButton
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.onNodeWithTag
@@ -30,28 +33,45 @@ class GridDragSelectTest {
 
     private fun ComposeUiTest.setGrid(
         enableAutoScroll: Boolean = false,
+        items: List<Int> = this@GridDragSelectTest.items,
+        horizontal: Boolean = false,
+        reverseLayout: Boolean = false,
         onState: (DragSelectState<Int>) -> Unit,
     ) {
         setContent {
             val state = rememberDragSelectState<Int>()
             onState(state)
-            LazyVerticalGrid(
-                columns = GridCells.Fixed(3),
-                state = state.gridState,
-                modifier =
-                    Modifier
-                        .size(150.dp, 200.dp)
-                        .testTag("grid")
-                        .gridDragSelect(
-                            items = items,
-                            state = state,
-                            enableAutoScroll = enableAutoScroll,
-                            enableHaptics = false,
-                        ),
-            ) {
+            val modifier =
+                Modifier
+                    .size(if (horizontal) 200.dp else 150.dp, if (horizontal) 150.dp else 200.dp)
+                    .testTag("grid")
+                    .gridDragSelect(
+                        items = items,
+                        state = state,
+                        enableAutoScroll = enableAutoScroll,
+                        enableHaptics = false,
+                    )
+            val content: LazyGridScope.() -> Unit = {
                 items(items) { item ->
                     Box(Modifier.size(50.dp).background(Color.Gray).testTag("item-$item"))
                 }
+            }
+            if (horizontal) {
+                LazyHorizontalGrid(
+                    rows = GridCells.Fixed(3),
+                    state = state.gridState,
+                    modifier = modifier,
+                    reverseLayout = reverseLayout,
+                    content = content,
+                )
+            } else {
+                LazyVerticalGrid(
+                    columns = GridCells.Fixed(3),
+                    state = state.gridState,
+                    modifier = modifier,
+                    reverseLayout = reverseLayout,
+                    content = content,
+                )
             }
         }
     }
@@ -255,5 +275,137 @@ class GridDragSelectTest {
             waitForIdle()
 
             state.selected shouldBe listOf(1)
+        }
+
+    @Test
+    fun heldShiftClickOnUnselectedItemSelectsRange() =
+        runComposeUiTest {
+            lateinit var state: DragSelectState<Int>
+            setGrid { state = it }
+
+            longPressAndRelease(1)
+            val grid = onNodeWithTag("grid")
+            grid.performMultiModalInput {
+                key { keyDown(Key.ShiftLeft) }
+                mouse {
+                    moveTo(center(7))
+                    press()
+                }
+            }
+            mainClock.advanceTimeBy(1_000)
+            grid.performMultiModalInput {
+                mouse { release() }
+                key { keyUp(Key.ShiftLeft) }
+            }
+            waitForIdle()
+
+            state.selected.toSet() shouldBe (1..7).toSet()
+            state.dragState.isDragging shouldBe false
+        }
+
+    @Test
+    fun shiftSecondaryClickDoesNotSelectRange() =
+        runComposeUiTest {
+            lateinit var state: DragSelectState<Int>
+            setGrid { state = it }
+
+            longPressAndRelease(1)
+            onNodeWithTag("grid").performMultiModalInput {
+                key { keyDown(Key.ShiftLeft) }
+                mouse {
+                    moveTo(center(7))
+                    press(MouseButton.Secondary)
+                    release(MouseButton.Secondary)
+                }
+                key { keyUp(Key.ShiftLeft) }
+            }
+            waitForIdle()
+
+            state.selected shouldBe listOf(1)
+        }
+
+    @Test
+    fun shiftDragPastTouchSlopDoesNotSelectRange() =
+        runComposeUiTest {
+            lateinit var state: DragSelectState<Int>
+            setGrid { state = it }
+
+            longPressAndRelease(1)
+            onNodeWithTag("grid").performMultiModalInput {
+                key { keyDown(Key.ShiftLeft) }
+                mouse {
+                    moveTo(center(7))
+                    press()
+                    moveTo(center(10))
+                    release()
+                }
+                key { keyUp(Key.ShiftLeft) }
+            }
+            waitForIdle()
+
+            state.selected shouldBe listOf(1)
+        }
+
+    @Test
+    fun shiftClickSelectsRangeInReverseLayout() =
+        runComposeUiTest {
+            lateinit var state: DragSelectState<Int>
+            setGrid(reverseLayout = true) { state = it }
+
+            longPressAndRelease(2)
+            shiftClick(center(9))
+
+            state.selected.toSet() shouldBe (2..9).toSet()
+        }
+
+    @Test
+    fun shiftClickSelectsRangeInReversedHorizontalGrid() =
+        runComposeUiTest {
+            lateinit var state: DragSelectState<Int>
+            setGrid(horizontal = true, reverseLayout = true) { state = it }
+
+            longPressAndRelease(1)
+            shiftClick(center(8))
+
+            state.selected.toSet() shouldBe (1..8).toSet()
+        }
+
+    @Test
+    fun shiftClickSelectsRangeInHorizontalGrid() =
+        runComposeUiTest {
+            lateinit var state: DragSelectState<Int>
+            setGrid(horizontal = true) { state = it }
+
+            longPressAndRelease(1)
+            shiftClick(center(8))
+
+            state.selected.toSet() shouldBe (1..8).toSet()
+        }
+
+    @Test
+    fun shiftClickRangesFromAnchorScrolledOffScreen() =
+        runComposeUiTest {
+            lateinit var state: DragSelectState<Int>
+            setGrid(items = (0 until 60).toList()) { state = it }
+
+            longPressAndRelease(1)
+            runOnIdle { state.gridState.requestScrollToItem(45) }
+            waitForIdle()
+            shiftClick(center(47))
+
+            state.selected.toSet() shouldBe (1..47).toSet()
+        }
+
+    @Test
+    fun shiftClickOnEmptyGridDoesNothing() =
+        runComposeUiTest {
+            lateinit var state: DragSelectState<Int>
+            setGrid(items = emptyList()) { state = it }
+            runOnIdle { state.enableSelectionMode() }
+
+            shiftClick(Offset(10f, 10f))
+
+            state.selected shouldBe emptyList()
+            state.inSelectionMode shouldBe true
         }
 }

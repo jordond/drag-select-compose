@@ -120,9 +120,15 @@ public class DragSelectState<Item>(
 
     /**
      * The [compareSelector] key of the last item that was selected on its own, used as the start of a
-     * shift+click range. `null` when there is no anchor.
+     * shift+click range. `null` when there is no anchor, and reset whenever the selection becomes empty.
      */
     internal var anchorKey: Any? = null
+
+    /**
+     * Whether a shift+click is in progress. While `true`, the long-press drag gesture does not start, so
+     * holding a shift+click does not move the anchor.
+     */
+    internal var shiftClickInProgress: Boolean = false
 
     /**
      * Will only invoke [block] if the initial index is not [DragState.NONE].
@@ -149,9 +155,9 @@ public class DragSelectState<Item>(
     /**
      * Selects every item between the anchor and [toIndex] in [items], keeping the current selection.
      *
-     * The anchor is the last item selected on its own. When it is missing or no longer in [items], only the
-     * item at [toIndex] is selected. The item at [toIndex] becomes the new anchor. Does nothing when
-     * [toIndex] is out of bounds.
+     * The anchor is the last item selected on its own. Without one, the last item in [selected] is used
+     * instead. When neither exists or the anchor is no longer in [items], only the item at [toIndex] is
+     * selected. The item at [toIndex] becomes the new anchor. Does nothing when [toIndex] is out of bounds.
      *
      * @param[items] The list of items in the grid.
      * @param[toIndex] The index of the item that was shift+clicked.
@@ -162,7 +168,7 @@ public class DragSelectState<Item>(
     ) {
         val target = items.getOrNull(toIndex) ?: return
         val anchorIndex =
-            anchorKey
+            (anchorKey ?: selectedState.lastOrNull()?.let(compareSelector))
                 ?.let { key -> items.indexOfFirst { compareSelector(it) == key } }
                 ?.takeIf { it >= 0 }
                 ?: toIndex
@@ -220,6 +226,7 @@ public class DragSelectState<Item>(
      */
     public fun updateSelected(selected: List<Item>) {
         selectedState = selected
+        clearAnchorIfEmpty()
 
         if (selectedState.isEmpty() && manualSelectionMode) {
             manualSelectionMode = false
@@ -270,6 +277,7 @@ public class DragSelectState<Item>(
      */
     public fun removeSelected(item: Item) {
         selectedState -= item
+        clearAnchorIfEmpty()
 
         if (selectedState.isEmpty() && manualSelectionMode) {
             manualSelectionMode = false
@@ -286,6 +294,16 @@ public class DragSelectState<Item>(
     )
     public fun clear() {
         disableSelectionMode()
+    }
+
+    /**
+     * Clears the shift+click anchor when nothing is selected, so a new selection does not range from a
+     * stale item.
+     */
+    private fun clearAnchorIfEmpty() {
+        if (selectedState.isEmpty()) {
+            anchorKey = null
+        }
     }
 
     /**
