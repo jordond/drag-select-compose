@@ -14,6 +14,7 @@ class DragSelectLayoutTest {
         override val isVertical: Boolean = true,
         override val isMainAxisReversed: Boolean = false,
         override val beforeContentPadding: Int = 0,
+        override val beforeContentPaddingCross: Int = 0,
         override val viewportMainSize: Int = 200,
         override val totalItemsCount: Int = 10,
         override val visibleItems: List<DragSelectItemBounds> = rows(count = 4),
@@ -49,6 +50,15 @@ class DragSelectLayoutTest {
         layout.itemIndexAt(Offset(x = 500f, y = 10f)) shouldBe 0
         layout.itemIndexAt(Offset(x = 0f, y = 75f)) shouldBe 1
         layout.itemIndexAt(Offset(x = 0f, y = 199f)) shouldBe 3
+    }
+
+    @Test
+    fun crossAxisPaddingIsRemovedBeforeHitTesting() {
+        val layout = FakeLayout(beforeContentPaddingCross = 20, visibleItems = cells(count = 6))
+
+        layout.itemIndexAt(Offset(x = 30f, y = 10f)) shouldBe 0
+        layout.itemIndexAt(Offset(x = 75f, y = 10f)) shouldBe 1
+        layout.itemIndexAt(Offset(x = 10f, y = 10f)) shouldBe null
     }
 
     @Test

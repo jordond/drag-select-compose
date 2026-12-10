@@ -55,7 +55,7 @@ public fun <Item> Modifier.listDragSelect(
     lazyDragSelect(
         items = items,
         state = state,
-        layout = { layoutDirection -> listState.toDragSelectLayout(layoutDirection) },
+        layout = { layoutDirection, _, _ -> listState.toDragSelectLayout(layoutDirection) },
         enableAutoScroll = enableAutoScroll,
         autoScrollThreshold = autoScrollThreshold,
         enableHaptics = enableHaptics,

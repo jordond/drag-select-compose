@@ -1,6 +1,7 @@
 package com.dragselectcompose.core.internal
 
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
@@ -9,8 +10,11 @@ import androidx.compose.ui.composed
 import androidx.compose.ui.hapticfeedback.HapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
 import com.dragselectcompose.core.DragSelectState
 import com.dragselectcompose.core.DragState
 import com.dragselectcompose.core.GridDragSelectDefaults
@@ -20,12 +24,13 @@ import kotlinx.coroutines.isActive
 /**
  * Adds the long press and drag gesture that selects [items] in any lazy layout described by [layout].
  *
- * The [layout] provider is called on every gesture event, so it always sees the current layout info.
+ * The [contentPadding] is passed to [layout] for the cross axis start padding. The [layout] provider is called on every gesture event, so it always sees the current layout info.
  */
 internal fun <Item> Modifier.lazyDragSelect(
     items: List<Item>,
     state: DragSelectState<Item>,
-    layout: (LayoutDirection) -> DragSelectLayout,
+    layout: (LayoutDirection, PaddingValues, Density) -> DragSelectLayout,
+    contentPadding: PaddingValues = PaddingValues(0.dp),
     enableAutoScroll: Boolean,
     autoScrollThreshold: Float?,
     enableHaptics: Boolean,
@@ -34,7 +39,9 @@ internal fun <Item> Modifier.lazyDragSelect(
     composed {
         val scrollThreshold: Float = autoScrollThreshold ?: GridDragSelectDefaults.autoScrollThreshold
         val layoutDirection = LocalLayoutDirection.current
-        val currentLayout by rememberUpdatedState { layout(layoutDirection) }
+        val density = LocalDensity.current
+        val currentContentPadding by rememberUpdatedState(contentPadding)
+        val currentLayout by rememberUpdatedState { layout(layoutDirection, currentContentPadding, density) }
 
         if (enableAutoScroll) {
             LaunchedEffect(state.autoScrollSpeed.value) {

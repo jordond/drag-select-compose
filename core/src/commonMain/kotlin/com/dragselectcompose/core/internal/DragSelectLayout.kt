@@ -2,11 +2,13 @@ package com.dragselectcompose.core.internal
 
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.scrollBy
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.lazy.LazyListLayoutInfo
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.grid.LazyGridLayoutInfo
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import kotlin.math.floor
 
@@ -56,6 +58,12 @@ internal interface DragSelectLayout {
     val beforeContentPadding: Int
 
     /**
+     * The content padding before the first item on the cross axis, in pixels. Layout info does not expose it, so it
+     * comes from the `contentPadding` passed to the modifier.
+     */
+    val beforeContentPaddingCross: Int
+
+    /**
      * The size of the viewport on the main axis, in pixels.
      */
     val viewportMainSize: Int
@@ -88,13 +96,13 @@ internal class ContentPosition(
  * Maps the [pointer] position, relative to the layout, into content coordinates.
  *
  * The main axis is mirrored when [DragSelectLayout.isMainAxisReversed] is true, then the before content padding is
- * removed.
+ * removed. The cross axis has its before content padding removed.
  */
 internal fun DragSelectLayout.toContentPosition(pointer: Offset): ContentPosition {
     val main = if (isVertical) pointer.y else pointer.x
     val cross = if (isVertical) pointer.x else pointer.y
     val logicalMain = if (isMainAxisReversed) viewportMainSize - main else main
-    return ContentPosition(main = logicalMain - beforeContentPadding, cross = cross)
+    return ContentPosition(main = logicalMain - beforeContentPadding, cross = cross - beforeContentPaddingCross)
 }
 
 /**
@@ -145,14 +153,36 @@ internal fun DragSelectLayout.scrollSpeed(
 /**
  * Creates a [DragSelectLayout] from the current layout info of this [LazyGridState].
  */
-internal fun LazyGridState.toDragSelectLayout(layoutDirection: LayoutDirection): DragSelectLayout =
-    GridDragSelectLayout(this, layoutInfo, layoutDirection)
+internal fun LazyGridState.toDragSelectLayout(
+    layoutDirection: LayoutDirection,
+    contentPadding: PaddingValues,
+    density: Density,
+): DragSelectLayout = GridDragSelectLayout(this, layoutInfo, layoutDirection, contentPadding, density)
 
 /**
  * Creates a [DragSelectLayout] from the current layout info of this [LazyListState].
  */
 internal fun LazyListState.toDragSelectLayout(layoutDirection: LayoutDirection): DragSelectLayout =
     ListDragSelectLayout(this, layoutInfo, layoutDirection)
+
+/**
+ * Converts the cross axis start padding of [contentPadding] to pixels.
+ *
+ * Vertical layouts report physical x offsets, so the left padding applies. Horizontal layouts use the top padding.
+ */
+private fun crossStartPadding(
+    isVertical: Boolean,
+    contentPadding: PaddingValues,
+    layoutDirection: LayoutDirection,
+    density: Density,
+): Int =
+    with(density) {
+        if (isVertical) {
+            contentPadding.calculateLeftPadding(layoutDirection).roundToPx()
+        } else {
+            contentPadding.calculateTopPadding().roundToPx()
+        }
+    }
 
 private fun isMainAxisReversed(
     isVertical: Boolean,
@@ -168,11 +198,15 @@ private class GridDragSelectLayout(
     private val state: LazyGridState,
     layoutInfo: LazyGridLayoutInfo,
     layoutDirection: LayoutDirection,
+    contentPadding: PaddingValues,
+    density: Density,
 ) : DragSelectLayout {
     override val isVertical: Boolean = layoutInfo.orientation == Orientation.Vertical
     override val isMainAxisReversed: Boolean =
         isMainAxisReversed(isVertical, layoutInfo.reverseLayout, layoutDirection)
     override val beforeContentPadding: Int = layoutInfo.beforeContentPadding
+    override val beforeContentPaddingCross: Int =
+        crossStartPadding(isVertical, contentPadding, layoutDirection, density)
     override val viewportMainSize: Int =
         if (isVertical) layoutInfo.viewportSize.height else layoutInfo.viewportSize.width
     override val totalItemsCount: Int = layoutInfo.totalItemsCount
@@ -212,6 +246,9 @@ private class ListDragSelectLayout(
     override val isMainAxisReversed: Boolean =
         isMainAxisReversed(isVertical, layoutInfo.reverseLayout, layoutDirection)
     override val beforeContentPadding: Int = layoutInfo.beforeContentPadding
+
+    // List items span the whole cross axis, so cross axis padding never changes which item is hit.
+    override val beforeContentPaddingCross: Int = 0
     override val viewportMainSize: Int =
         if (isVertical) layoutInfo.viewportSize.height else layoutInfo.viewportSize.width
     override val totalItemsCount: Int = layoutInfo.totalItemsCount
