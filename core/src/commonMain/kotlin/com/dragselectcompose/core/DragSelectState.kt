@@ -43,28 +43,6 @@ public fun <Item> rememberDragSelectState(
 /**
  * Creates a [DragSelectState] that is remembered across compositions.
  *
- * Kept for binary compatibility with callers compiled before `persistSelectionMode` was added.
- *
- * @param[Item] The type of the items in the list.
- * @param[lazyGridState] The [LazyGridState] that will be used to control the items in the grid.
- * @param[initialSelection] The initial selection of items.
- * @return A [DragSelectState] that can be used to control the selection.
- */
-@Deprecated("Kept for binary compatibility.", level = DeprecationLevel.HIDDEN)
-@Composable
-public fun <Item> rememberDragSelectState(
-    lazyGridState: LazyGridState = rememberLazyGridState(),
-    initialSelection: List<Item> = emptyList(),
-): DragSelectState<Item> =
-    rememberDragSelectState(
-        lazyGridState = lazyGridState,
-        initialSelection = initialSelection,
-        persistSelectionMode = false,
-    )
-
-/**
- * Creates a [DragSelectState] that is remembered across compositions.
- *
  * Changes to the provided initial values will **not** result in the state being recreated or
  * changed in any way if it has already been created. The exception is [persistSelectionMode]: whenever the
  * parameter changes, its new value is copied to [DragSelectState.persistSelectionMode]. A value assigned directly to
@@ -105,32 +83,6 @@ public fun <Item> rememberDragSelectState(
 }
 
 /**
- * Creates a [DragSelectState] that is remembered across compositions.
- *
- * Kept for binary compatibility with callers compiled before `persistSelectionMode` was added.
- *
- * @param[Item] The type of the items in the list.
- * @param[lazyGridState] The [LazyGridState] that will be used to control the items in the grid.
- * @param[initialSelection] The initial selection of items.
- * @param[compareSelector] A factory for selecting a property of [Item] to compare.
- * Must return unique values for each distinct item (e.g., an ID property).
- * @return A [DragSelectState] that can be used to control the selection.
- */
-@Deprecated("Kept for binary compatibility.", level = DeprecationLevel.HIDDEN)
-@Composable
-public fun <Item> rememberDragSelectState(
-    compareSelector: (Item) -> Any = { it as Any },
-    lazyGridState: LazyGridState = rememberLazyGridState(),
-    initialSelection: List<Item> = emptyList(),
-): DragSelectState<Item> =
-    rememberDragSelectState(
-        compareSelector = compareSelector,
-        lazyGridState = lazyGridState,
-        initialSelection = initialSelection,
-        persistSelectionMode = false,
-    )
-
-/**
  * A state object that can be hoisted to control and observe selected items.
  *
  * In most cases, this will be created via [rememberDragSelectState].
@@ -153,24 +105,6 @@ public class DragSelectState<Item>(
     internal var dragState: DragState,
     persistSelectionMode: Boolean = false,
 ) {
-    /**
-     * A state object that can be hoisted to control and observe selected items.
-     *
-     * Kept for binary compatibility with callers compiled before [persistSelectionMode] was added.
-     *
-     * @param[initialSelection] The initial selection of items.
-     * @param[gridState] The [LazyGridState] that will be used to control the items in the grid.
-     * @param[compareSelector] A factory for selecting a property of [Item] to compare.
-     * @param[dragState] The current drag state.
-     */
-    @Deprecated("Kept for binary compatibility.", level = DeprecationLevel.HIDDEN)
-    public constructor(
-        initialSelection: List<Item>,
-        gridState: LazyGridState,
-        compareSelector: (Item) -> Any,
-        dragState: DragState,
-    ) : this(initialSelection, gridState, compareSelector, dragState, persistSelectionMode = false)
-
     /**
      * A state object that can be hoisted to control and observe selected items.
      *
