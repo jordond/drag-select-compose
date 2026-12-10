@@ -3,6 +3,7 @@ package com.dragselectcompose.core
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -15,7 +16,8 @@ import dev.drewhamilton.poko.Poko
  * Creates a [DragSelectState] that is remembered across compositions.
  *
  * Changes to the provided initial values will **not** result in the state being recreated or
- * changed in any way if it has already been created. This includes [persistSelectionMode].
+ * changed in any way if it has already been created. The exception is [persistSelectionMode], which is kept in sync
+ * with [DragSelectState.persistSelectionMode] on every composition.
  *
  * @param[Item] The type of the items in the list.
  * @param[lazyGridState] The [LazyGridState] that will be used to control the items in the grid.
@@ -63,7 +65,8 @@ public fun <Item> rememberDragSelectState(
  * Creates a [DragSelectState] that is remembered across compositions.
  *
  * Changes to the provided initial values will **not** result in the state being recreated or
- * changed in any way if it has already been created. This includes [persistSelectionMode].
+ * changed in any way if it has already been created. The exception is [persistSelectionMode], which is kept in sync
+ * with [DragSelectState.persistSelectionMode] on every composition.
  *
  * @param[Item] The type of the items in the list.
  * @param[lazyGridState] The [LazyGridState] that will be used to control the items in the grid.
@@ -83,15 +86,20 @@ public fun <Item> rememberDragSelectState(
 ): DragSelectState<Item> {
     val dragState = rememberSaveable(saver = DragState.Saver) { DragState.create() }
 
-    return remember(lazyGridState) {
-        DragSelectState(
-            initialSelection = initialSelection,
-            gridState = lazyGridState,
-            compareSelector = compareSelector,
-            dragState = dragState,
-            persistSelectionMode = persistSelectionMode,
-        )
-    }
+    val state =
+        remember(lazyGridState) {
+            DragSelectState(
+                initialSelection = initialSelection,
+                gridState = lazyGridState,
+                compareSelector = compareSelector,
+                dragState = dragState,
+                persistSelectionMode = persistSelectionMode,
+            )
+        }
+
+    SideEffect { state.persistSelectionMode = persistSelectionMode }
+
+    return state
 }
 
 /**
@@ -131,9 +139,7 @@ public fun <Item> rememberDragSelectState(
  * @param[dragState] The current drag state.
  * @param[compareSelector] A factory for selecting a property of [Item] to compare.
  * Must return unique values for each distinct item (e.g., an ID property).
- * @param[persistSelectionMode] When true, selection mode stays enabled after the last item is deselected, until
- * [disableSelectionMode] or [toggleSelectionMode] is called. When false, selection mode ends as soon as the selection
- * becomes empty.
+ * @param[persistSelectionMode] The initial value of [DragSelectState.persistSelectionMode].
  */
 @Suppress("MemberVisibilityCanBePrivate")
 @Poko
@@ -143,7 +149,7 @@ public class DragSelectState<Item>(
     public val gridState: LazyGridState,
     internal val compareSelector: (Item) -> Any,
     internal var dragState: DragState,
-    public val persistSelectionMode: Boolean = false,
+    persistSelectionMode: Boolean = false,
 ) {
     /**
      * A state object that can be hoisted to control and observe selected items.
@@ -179,6 +185,21 @@ public class DragSelectState<Item>(
     ) : this(initialSelection, gridState, { it as Any }, DragState.create(initial = initialIndex), false)
 
     /**
+     * Whether selection mode stays enabled after the last item is deselected.
+     *
+     * When true, selection mode only ends when [disableSelectionMode] or [toggleSelectionMode] is called. When false,
+     * selection mode ends as soon as the selection becomes empty, unless it was entered with
+     * `enableSelectionMode(persist = true)`. Changing this value only affects later deselections, it does not end a
+     * selection mode that is already active.
+     */
+    public var persistSelectionMode: Boolean by mutableStateOf(persistSelectionMode)
+
+    /**
+     * Whether the current selection mode was entered with `enableSelectionMode(persist = true)`.
+     */
+    private var persistUntilDisabled: Boolean by mutableStateOf(false)
+
+    /**
      * The state containing the selected items.
      */
     private var selectedState: List<Item> by mutableStateOf(initialSelection)
@@ -190,7 +211,7 @@ public class DragSelectState<Item>(
     public val selected: List<Item>
         get() = selectedState
 
-    private var manualSelectionMode: Boolean by mutableStateOf(persistSelectionMode && initialSelection.isNotEmpty())
+    private var manualSelectionMode: Boolean by mutableStateOf(false)
 
     /**
      * Whether or not the grid is in selection mode.
@@ -229,8 +250,27 @@ public class DragSelectState<Item>(
      * Without [persistSelectionMode], selection mode ends again once the selection becomes empty.
      */
     public fun enableSelectionMode() {
-        if (selectedState.isEmpty() || persistSelectionMode) {
+        if (selectedState.isEmpty()) {
             manualSelectionMode = true
+        }
+    }
+
+    /**
+     * Enables selection mode, optionally keeping it enabled after the last item is deselected.
+     *
+     * When [persist] is true, selection mode stays enabled until [disableSelectionMode] or [toggleSelectionMode] is
+     * called, even if [persistSelectionMode] is false. This is useful for a "Select" button, where the user expects
+     * to stay in selection mode while toggling items. When [persist] is false, this behaves like
+     * [enableSelectionMode] without arguments.
+     *
+     * @param[persist] Whether selection mode should stay enabled when the selection becomes empty.
+     */
+    public fun enableSelectionMode(persist: Boolean) {
+        if (persist) {
+            persistUntilDisabled = true
+            manualSelectionMode = true
+        } else {
+            enableSelectionMode()
         }
     }
 
@@ -240,6 +280,17 @@ public class DragSelectState<Item>(
     public fun disableSelectionMode() {
         selectedState = emptyList()
         manualSelectionMode = false
+        persistUntilDisabled = false
+    }
+
+    /**
+     * Updates [manualSelectionMode] after the selection changed, so selection mode either ends or persists once the
+     * selection is empty.
+     */
+    private fun onSelectionChanged(wasInSelectionMode: Boolean) {
+        if (selectedState.isEmpty()) {
+            manualSelectionMode = wasInSelectionMode && (persistSelectionMode || persistUntilDisabled)
+        }
     }
 
     /**
@@ -269,13 +320,9 @@ public class DragSelectState<Item>(
      * @param[selected] The new selected items.
      */
     public fun updateSelected(selected: List<Item>) {
+        val wasInSelectionMode = inSelectionMode
         selectedState = selected
-
-        if (persistSelectionMode) {
-            if (selected.isNotEmpty()) manualSelectionMode = true
-        } else if (selectedState.isEmpty() && manualSelectionMode) {
-            manualSelectionMode = false
-        }
+        onSelectionChanged(wasInSelectionMode)
     }
 
     /**
@@ -311,10 +358,6 @@ public class DragSelectState<Item>(
      */
     public fun addSelected(item: Item) {
         selectedState += item
-
-        if (persistSelectionMode) {
-            manualSelectionMode = true
-        }
     }
 
     /**
@@ -323,11 +366,9 @@ public class DragSelectState<Item>(
      * @param[item] The item to remove.
      */
     public fun removeSelected(item: Item) {
+        val wasInSelectionMode = inSelectionMode
         selectedState -= item
-
-        if (!persistSelectionMode && selectedState.isEmpty() && manualSelectionMode) {
-            manualSelectionMode = false
-        }
+        onSelectionChanged(wasInSelectionMode)
     }
 
     /**

@@ -116,6 +116,38 @@ class ToggleableItemTest {
         }
 
     @Test
+    fun tappingLastSelectedItemLeavesButtonEnteredSelectionModeByDefault() =
+        runComposeUiTest {
+            lateinit var state: DragSelectState<Int>
+            setGrid { state = it }
+            runOnIdle { state.enableSelectionMode() }
+
+            onNodeWithTag("item-3").performClick()
+            waitForIdle()
+            onNodeWithTag("item-3").performClick()
+            waitForIdle()
+
+            state.selected shouldBe emptyList()
+            state.inSelectionMode shouldBe false
+        }
+
+    @Test
+    fun tappingLastSelectedItemKeepsSelectionModeEnteredWithPersist() =
+        runComposeUiTest {
+            lateinit var state: DragSelectState<Int>
+            setGrid { state = it }
+            runOnIdle { state.enableSelectionMode(persist = true) }
+
+            onNodeWithTag("item-3").performClick()
+            waitForIdle()
+            onNodeWithTag("item-3").performClick()
+            waitForIdle()
+
+            state.selected shouldBe emptyList()
+            state.inSelectionMode shouldBe true
+        }
+
+    @Test
     fun longClickSemanticsActionSelectsItemOutsideSelectionMode() =
         runComposeUiTest {
             lateinit var state: DragSelectState<Int>

@@ -8,6 +8,7 @@ public final class com/dragselectcompose/core/DragSelectState {
 	public final fun clear ()V
 	public final fun disableSelectionMode ()V
 	public final fun enableSelectionMode ()V
+	public final fun enableSelectionMode (Z)V
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getGridState ()Landroidx/compose/foundation/lazy/grid/LazyGridState;
 	public final fun getInSelectionMode ()Z
@@ -17,6 +18,7 @@ public final class com/dragselectcompose/core/DragSelectState {
 	public final fun isSelected (Ljava/lang/Object;)Z
 	public final fun reconcile (Ljava/util/List;)V
 	public final fun removeSelected (Ljava/lang/Object;)V
+	public final fun setPersistSelectionMode (Z)V
 	public fun toString ()Ljava/lang/String;
 	public final fun toggleSelectionMode ()V
 	public final fun updateSelected (Ljava/util/List;)V
