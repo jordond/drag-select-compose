@@ -25,6 +25,7 @@ public final class com/dragselectcompose/core/DragSelectState {
 
 public final class com/dragselectcompose/core/DragSelectStateKt {
 	public static final fun rememberDragSelectState (Landroidx/compose/foundation/lazy/grid/LazyGridState;Ljava/util/List;ZLandroidx/compose/runtime/Composer;II)Lcom/dragselectcompose/core/DragSelectState;
+	public static final fun rememberDragSelectState (Landroidx/compose/runtime/saveable/Saver;Lkotlin/jvm/functions/Function1;Landroidx/compose/foundation/lazy/grid/LazyGridState;Ljava/util/List;ZLandroidx/compose/runtime/Composer;II)Lcom/dragselectcompose/core/DragSelectState;
 	public static final fun rememberDragSelectState (Lkotlin/jvm/functions/Function1;Landroidx/compose/foundation/lazy/grid/LazyGridState;Ljava/util/List;ZLandroidx/compose/runtime/Composer;II)Lcom/dragselectcompose/core/DragSelectState;
 }
 

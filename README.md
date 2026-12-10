@@ -27,6 +27,7 @@ multi-selection in your Compose apps.
     - [Version Catalog](#version-catalog)
 - [Migrating](#migrating)
 - [Usage](#usage)
+    - [Surviving configuration changes](#surviving-configuration-changes)
 - [Extensions](#extensions)
 - [Grid Wrapper](#wrapper)
 - [Demo](#demo)
@@ -244,6 +245,30 @@ fun MyGrid(models: List<Model>) {
 ```
 
 The [demo app](demo/kmm) shows the library in use.
+
+### Surviving configuration changes
+
+By default the selection is held with `remember`, so it is lost when an Android `Activity` is
+recreated (for example on rotation). Pass an `itemSaver` to keep the selection and selection mode
+(including a mode entered with `enableSelectionMode(persist = true)`) with `rememberSaveable`:
+
+```kotlin
+val modelSaver = Saver<Model, List<Any>>(
+    save = { listOf(it.id, it.title, it.imageUrl) },
+    restore = { Model(it[0] as Int, it[1] as String, it[2] as String) },
+)
+
+val dragSelectState = rememberDragSelectState(
+    itemSaver = modelSaver,
+    compareSelector = { it.id },
+)
+```
+
+On Android the saved values must fit in a `Bundle`, such as primitives, Strings, lists of those, or
+`Parcelable`s. If your saver only keeps an ID, call `dragSelectState.reconcile(models)` once your
+items are loaded to swap the restored placeholders for the real items.
+
+The `persistSelectionMode` parameter is not saved. It is read from the parameter again after a restore.
 
 ## Extensions
 

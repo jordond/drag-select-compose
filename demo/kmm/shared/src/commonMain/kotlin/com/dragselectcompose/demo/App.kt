@@ -23,17 +23,21 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.dragselectcompose.core.rememberDragSelectState
+import kotlin.random.Random
 
 @Composable
 fun App() {
-    val allItems by remember { mutableStateOf(PhotoItem.createList(100)) }
+    val itemsSeed = rememberSaveable { Random.nextInt() }
+    val allItems = remember(itemsSeed) { PhotoItem.createList(100, Random(itemsSeed)) }
     var selectedCategory by remember { mutableStateOf<PhotoCategory?>(null) }
     val dragSelectState =
-        rememberDragSelectState<PhotoItem>(
+        rememberDragSelectState(
+            itemSaver = PhotoItem.Saver,
             compareSelector = { it.id },
         )
 
