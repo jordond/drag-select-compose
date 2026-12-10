@@ -2,7 +2,8 @@
 
 State and gesture handling for Google Photos style drag-to-select in a lazy grid.
 
-- `DragSelectState` and `rememberDragSelectState` hold the selected items and selection mode.
+- `DragSelectState` and `rememberDragSelectState` hold the selected items and selection mode. Pass an
+  `itemSaver` to keep the selection across configuration changes.
 - `Modifier.gridDragSelect` adds the long press and drag gesture, including auto-scrolling near the grid edges.
 - `GridDragSelectDefaults` provides the default haptics and auto-scroll threshold.
 

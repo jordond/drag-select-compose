@@ -1,6 +1,8 @@
 package com.dragselectcompose.core
 
 import androidx.compose.foundation.lazy.grid.LazyGridState
+import androidx.compose.runtime.saveable.Saver
+import androidx.compose.runtime.saveable.SaverScope
 import io.kotest.matchers.shouldBe
 import kotlin.test.Test
 
@@ -226,5 +228,65 @@ class DragSelectStateTest {
 
         (a == b) shouldBe true
         a.hashCode() shouldBe b.hashCode()
+    }
+
+    private val photoSaver =
+        Saver<Photo, List<Any>>(
+            save = { listOf(it.id, it.name) },
+            restore = { Photo(it[0] as Int, it[1] as String) },
+        )
+
+    private fun <T> DragSelectState<T>.saveAndRestore(itemSaver: Saver<T, out Any>): DragSelectState<T> {
+        val saver = dragSelectStateSaver(itemSaver, gridState, compareSelector, dragState)
+        val saved = with(saver) { SaverScope { true }.save(this@saveAndRestore) }!!
+        return saver.restore(saved)!!
+    }
+
+    @Test
+    fun saverRoundTripsSelectionAndSelectionMode() {
+        val state = stateOf<Photo> { it.id }
+        state.addSelected(Photo(1))
+        state.addSelected(Photo(2))
+
+        val restored = state.saveAndRestore(photoSaver)
+
+        restored.selected shouldBe listOf(Photo(1), Photo(2))
+        restored.inSelectionMode shouldBe true
+        restored.isSelected(Photo(1, "other")) shouldBe true
+    }
+
+    @Test
+    fun saverRestoresManualSelectionModeWithNoItems() {
+        val state = stateOf<Photo> { it.id }
+        state.enableSelectionMode()
+
+        val restored = state.saveAndRestore(photoSaver)
+
+        restored.selected shouldBe emptyList()
+        restored.inSelectionMode shouldBe true
+    }
+
+    @Test
+    fun saverRestoresNotInSelectionModeWhenEmpty() {
+        val restored = stateOf<Photo>().saveAndRestore(photoSaver)
+
+        restored.selected shouldBe emptyList()
+        restored.inSelectionMode shouldBe false
+    }
+
+    @Test
+    fun saverDropsItemsThatFailToRestore() {
+        val saver = Saver<Int, Int>(save = { it }, restore = { if (it == 2) null else it })
+        val state = stateOf(listOf(1, 2, 3))
+
+        state.saveAndRestore(saver).selected shouldBe listOf(1, 3)
+    }
+
+    @Test
+    fun saverDropsItemsThatFailToSave() {
+        val saver = Saver<Int, Int>(save = { if (it == 2) null else it }, restore = { it })
+        val state = stateOf(listOf(1, 2, 3))
+
+        state.saveAndRestore(saver).selected shouldBe listOf(1, 3)
     }
 }

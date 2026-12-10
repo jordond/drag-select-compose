@@ -7,6 +7,8 @@ import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.Saver
+import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import dev.drewhamilton.poko.Poko
@@ -16,6 +18,9 @@ import dev.drewhamilton.poko.Poko
  *
  * Changes to the provided initial values will **not** result in the state being recreated or
  * changed in any way if it has already been created.
+ *
+ * The selection is **not** kept across configuration changes or process death. Use the overload
+ * that takes an `itemSaver` to keep it.
  *
  * @param[Item] The type of the items in the list.
  * @param[lazyGridState] The [LazyGridState] that will be used to control the items in the grid.
@@ -33,6 +38,9 @@ public fun <Item> rememberDragSelectState(
  *
  * Changes to the provided initial values will **not** result in the state being recreated or
  * changed in any way if it has already been created.
+ *
+ * The selection is **not** kept across configuration changes or process death. Use the overload
+ * that takes an `itemSaver` to keep it.
  *
  * @param[Item] The type of the items in the list.
  * @param[lazyGridState] The [LazyGridState] that will be used to control the items in the grid.
@@ -57,6 +65,86 @@ public fun <Item> rememberDragSelectState(
             dragState = dragState,
         )
     }
+}
+
+/**
+ * Creates a [DragSelectState] that is remembered across compositions and saved with
+ * [rememberSaveable], so the selection survives configuration changes and process death.
+ *
+ * The selected items and the manual selection mode are saved. Each selected item is saved with
+ * [itemSaver], which must produce values the platform can save. On Android that means values a
+ * `Bundle` can hold, such as primitives, Strings, lists of those, or `Parcelable`s. Items whose
+ * save or restore returns `null` are dropped from the restored selection.
+ *
+ * If [itemSaver] only saves an ID, the restored items can be placeholders. Call
+ * [DragSelectState.reconcile] with the current items after restoring to swap them for the real
+ * instances.
+ *
+ * Changes to the provided initial values will **not** result in the state being recreated or
+ * changed in any way if it has already been created.
+ *
+ * @param[Item] The type of the items in the list.
+ * @param[itemSaver] The [Saver] used to save and restore each selected item.
+ * @param[compareSelector] A factory for selecting a property of [Item] to compare.
+ * Must return unique values for each distinct item (e.g., an ID property).
+ * @param[lazyGridState] The [LazyGridState] that will be used to control the items in the grid.
+ * @param[initialSelection] The initial selection of items, used when there is nothing to restore.
+ * @return A [DragSelectState] that can be used to control the selection.
+ */
+@Composable
+public fun <Item> rememberDragSelectState(
+    itemSaver: Saver<Item, out Any>,
+    compareSelector: (Item) -> Any = { it as Any },
+    lazyGridState: LazyGridState = rememberLazyGridState(),
+    initialSelection: List<Item> = emptyList(),
+): DragSelectState<Item> {
+    val dragState = rememberSaveable(saver = DragState.Saver) { DragState.create() }
+
+    return rememberSaveable(
+        lazyGridState,
+        saver = dragSelectStateSaver(itemSaver, lazyGridState, compareSelector, dragState),
+    ) {
+        DragSelectState(
+            initialSelection = initialSelection,
+            gridState = lazyGridState,
+            compareSelector = compareSelector,
+            dragState = dragState,
+        )
+    }
+}
+
+/**
+ * Creates a [Saver] for [DragSelectState] that saves the manual selection mode followed by each
+ * selected item, saved with [itemSaver].
+ */
+@Suppress("UNCHECKED_CAST")
+internal fun <Item> dragSelectStateSaver(
+    itemSaver: Saver<Item, out Any>,
+    gridState: LazyGridState,
+    compareSelector: (Item) -> Any,
+    dragState: DragState,
+): Saver<DragSelectState<Item>, Any> {
+    val saver = itemSaver as Saver<Item, Any>
+    return listSaver(
+        save = { state ->
+            buildList {
+                add(state.manualSelectionMode)
+                state.selected.forEach { item ->
+                    with(saver) { save(item) }?.let { add(it) }
+                }
+            }
+        },
+        restore = { saved ->
+            DragSelectState<Item>(
+                initialSelection = saved.drop(1).mapNotNull { saver.restore(it) },
+                gridState = gridState,
+                compareSelector = compareSelector,
+                dragState = dragState,
+            ).apply {
+                manualSelectionMode = saved.firstOrNull() as? Boolean ?: false
+            }
+        },
+    )
 }
 
 /**
@@ -107,7 +195,7 @@ public class DragSelectState<Item>(
     public val selected: List<Item>
         get() = selectedState
 
-    private var manualSelectionMode: Boolean by mutableStateOf(false)
+    internal var manualSelectionMode: Boolean by mutableStateOf(false)
 
     /**
      * Whether or not the grid is in selection mode.
