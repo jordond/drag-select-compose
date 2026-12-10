@@ -1,6 +1,5 @@
 plugins {
-    alias(libs.plugins.androidApplication)
-    alias(libs.plugins.kotlinAndroid)
+    alias(libs.plugins.android.application)
     alias(libs.plugins.compose.compiler)
 }
 
@@ -13,7 +12,7 @@ kotlin {
 }
 
 android {
-    compileSdk = libs.versions.sdk.compile.get().toInt()
+    compileSdk { version = release(libs.versions.sdk.compile.get().toInt()) { minorApiLevel = 1 } }
     namespace = "dev.jordond.dragselectcompose.demo"
 
     defaultConfig {

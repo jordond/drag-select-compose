@@ -1,0 +1,65 @@
+import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+
+plugins {
+    id("org.jetbrains.kotlin.multiplatform")
+    id("com.android.kotlin.multiplatform.library")
+    id("org.jetbrains.compose")
+    id("org.jetbrains.kotlin.plugin.compose")
+    id("org.jetbrains.dokka")
+    id("com.vanniktech.maven.publish")
+}
+
+val libs: VersionCatalog = the<VersionCatalogsExtension>().named("libs")
+
+kotlin {
+    applyDefaultHierarchyTemplate()
+    explicitApi()
+
+    android {
+        compileSdk {
+            version = release(libs.findVersion("sdk-compile").get().requiredVersion.toInt()) {
+                minorApiLevel = 1
+            }
+        }
+        minSdk = libs.findVersion("sdk-min").get().requiredVersion.toInt()
+
+        compilerOptions {
+            jvmTarget.set(JvmTarget.JVM_11)
+        }
+    }
+
+    jvm {
+        compilerOptions {
+            jvmTarget.set(JvmTarget.JVM_11)
+        }
+    }
+
+    js {
+        browser()
+    }
+
+    wasmJs {
+        browser()
+    }
+
+    listOf(
+        iosArm64(),
+        iosSimulatorArm64(),
+    ).forEach { target ->
+        target.binaries.framework {
+            baseName = project.name
+        }
+    }
+
+    sourceSets {
+        commonMain.dependencies {
+            implementation(libs.findLibrary("compose-runtime").get())
+            implementation(libs.findLibrary("compose-foundation").get())
+        }
+    }
+}
+
+// The libraries have no Compose UI tests and no js/wasmJs executable, which this check (CMP-4906) requires.
+tasks.matching { it.name.startsWith("checkComposeUiTestConfigurationFor") }.configureEach {
+    enabled = false
+}

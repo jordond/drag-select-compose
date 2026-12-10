@@ -1,27 +1,35 @@
 [versions]
-sdk-target = "36"
-sdk-compile = "36"
-sdk-min = "23"
-agp = "8.13.2"
-kotlin = "2.3.10"
-versions = "0.53.0"
-dokka = "2.1.0"
-core-ktx = "1.17.0"
-activity-compose = "1.12.2"
-compose-plugin = "1.10.1"
+sdk-target = "37"
+sdk-compile = "37"
+sdk-min = "24"
+agp = "9.4.1"
+kotlin = "2.5.0"
+versions = "0.67.0"
+dokka = "2.3.1"
+core-ktx = "1.19.1"
+activity-compose = "1.13.0"
+compose-plugin = "1.13.0"
 material-icons = "1.7.3"
-appcompat = "1.7.1"
-coil = "3.3.0"
-ktor = "3.4.0"
-binaryCompatibility = "0.18.1"
-publish = "0.36.0"
-poko = "0.21.1"
+appcompat = "1.8.0"
+coil = "3.7.0"
+ktor = "3.6.2"
+binary-compatibility = "0.18.2"
+publish = "0.37.0"
+poko = "0.23.2"
 
 [libraries]
-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "core-ktx" }
-activity-compose = { group = "androidx.activity", name = "activity-compose", version.ref = "activity-compose" }
-material-icons = { module = "org.jetbrains.compose.material:material-icons-core", version.ref = "material-icons" }
-appcompat = { group = "androidx.appcompat", name = "appcompat", version.ref = "appcompat" }
+core-ktx = { module = "androidx.core:core-ktx", version.ref = "core-ktx" }
+activity-compose = { module = "androidx.activity:activity-compose", version.ref = "activity-compose" }
+appcompat = { module = "androidx.appcompat:appcompat", version.ref = "appcompat" }
+
+compose-runtime = { module = "org.jetbrains.compose.runtime:runtime", version.ref = "compose-plugin" }
+compose-foundation = { module = "org.jetbrains.compose.foundation:foundation", version.ref = "compose-plugin" }
+compose-material3 = { module = "org.jetbrains.compose.material3:material3", version.ref = "compose-plugin" }
+compose-desktop = { module = "org.jetbrains.compose.desktop:desktop-jvm", version.ref = "compose-plugin" }
+compose-ui-tooling-preview = { module = "org.jetbrains.compose.ui:ui-tooling-preview", version.ref = "compose-plugin" }
+compose-material-icons-core = { module = "org.jetbrains.compose.material:material-icons-core", version.ref = "material-icons" }
+compose-material-icons-extended = { module = "org.jetbrains.compose.material:material-icons-extended", version.ref = "material-icons" }
+
 coil = { module = "io.coil-kt.coil3:coil-compose", version.ref = "coil" }
 coil-ktor = { module = "io.coil-kt.coil3:coil-network-ktor3", version.ref = "coil" }
 ktor-core = { module = "io.ktor:ktor-client-core", version.ref = "ktor" }
@@ -29,17 +37,25 @@ ktor-android = { module = "io.ktor:ktor-client-android", version.ref = "ktor" }
 ktor-darwin = { module = "io.ktor:ktor-client-darwin", version.ref = "ktor" }
 ktor-java = { module = "io.ktor:ktor-client-java", version.ref = "ktor" }
 
+# Plugin artifacts used by the build-logic convention plugins
+gradle-kotlin = { module = "org.jetbrains.kotlin:kotlin-gradle-plugin", version.ref = "kotlin" }
+gradle-android = { module = "com.android.tools.build:gradle", version.ref = "agp" }
+gradle-compose = { module = "org.jetbrains.compose:compose-gradle-plugin", version.ref = "compose-plugin" }
+gradle-compose-compiler = { module = "org.jetbrains.kotlin:compose-compiler-gradle-plugin", version.ref = "kotlin" }
+gradle-dokka = { module = "org.jetbrains.dokka:dokka-gradle-plugin", version.ref = "dokka" }
+gradle-publish = { module = "com.vanniktech:gradle-maven-publish-plugin", version.ref = "publish" }
+
+[bundles]
+androidx-app = ["activity-compose", "appcompat", "core-ktx"]
+coil = ["coil", "coil-ktor", "ktor-core"]
+
 [plugins]
 multiplatform = { id = "org.jetbrains.kotlin.multiplatform", version.ref = "kotlin" }
 compose = { id = "org.jetbrains.compose", version.ref = "compose-plugin" }
 compose-compiler = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
-androidApplication = { id = "com.android.application", version.ref = "agp" }
-kotlinAndroid = { id = "org.jetbrains.kotlin.android", version.ref = "kotlin" }
-dependencies = { id = "com.github.ben-manes.versions", version.ref = "versions" }
+android-application = { id = "com.android.application", version.ref = "agp" }
+android-library = { id = "com.android.kotlin.multiplatform.library", version.ref = "agp" }
 dokka = { id = "org.jetbrains.dokka", version.ref = "dokka" }
-androidLibrary = { id = "com.android.kotlin.multiplatform.library", version.ref = "agp" }
-binaryCompatibility = { id = "org.jetbrains.kotlinx.binary-compatibility-validator", version.ref = "binaryCompatibility" }
-publish = { id = "com.vanniktech.maven.publish", version.ref = "publish" }
+versions = { id = "io.github.ben-manes.versions", version.ref = "versions" }
+binary-compatibility = { id = "org.jetbrains.kotlinx.binary-compatibility-validator", version.ref = "binary-compatibility" }
 poko = { id = "dev.drewhamilton.poko", version.ref = "poko" }
-
-[bundles]
