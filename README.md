@@ -183,7 +183,8 @@ By default selection mode ends as soon as the last item is deselected. To keep i
 ```kotlin
 val dragSelectState = rememberDragSelectState<Foo>(persistSelectionMode = true)
 
-// It can also be changed later
+// It can also be changed later, either by passing a new value to rememberDragSelectState
+// or by setting it on the state. A direct assignment lasts until the parameter changes.
 dragSelectState.persistSelectionMode = false
 ```
 

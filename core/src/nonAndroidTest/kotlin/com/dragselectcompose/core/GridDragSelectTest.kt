@@ -133,6 +133,28 @@ class GridDragSelectTest {
         }
 
     @Test
+    fun directPersistSelectionModeAssignmentSurvivesRecomposition() =
+        runComposeUiTest {
+            lateinit var state: DragSelectState<Int>
+            var persist by mutableStateOf(true)
+            var tick by mutableStateOf(0)
+            setGrid(persistSelectionMode = {
+                tick
+                persist
+            }) { state = it }
+            runOnIdle { state.persistSelectionMode shouldBe true }
+
+            runOnIdle { state.persistSelectionMode = false }
+            tick++
+            runOnIdle { state.persistSelectionMode shouldBe false }
+
+            persist = false
+            runOnIdle { state.persistSelectionMode shouldBe false }
+            persist = true
+            runOnIdle { state.persistSelectionMode shouldBe true }
+        }
+
+    @Test
     fun dragAfterLongPressSelectsRange() =
         runComposeUiTest {
             lateinit var state: DragSelectState<Int>

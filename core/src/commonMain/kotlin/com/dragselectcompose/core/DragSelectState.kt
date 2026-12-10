@@ -3,7 +3,7 @@ package com.dragselectcompose.core
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -16,8 +16,9 @@ import dev.drewhamilton.poko.Poko
  * Creates a [DragSelectState] that is remembered across compositions.
  *
  * Changes to the provided initial values will **not** result in the state being recreated or
- * changed in any way if it has already been created. The exception is [persistSelectionMode], which is kept in sync
- * with [DragSelectState.persistSelectionMode] on every composition.
+ * changed in any way if it has already been created. The exception is [persistSelectionMode]: whenever the
+ * parameter changes, its new value is copied to [DragSelectState.persistSelectionMode]. A value assigned directly to
+ * the state is kept until the parameter changes again.
  *
  * @param[Item] The type of the items in the list.
  * @param[lazyGridState] The [LazyGridState] that will be used to control the items in the grid.
@@ -65,8 +66,9 @@ public fun <Item> rememberDragSelectState(
  * Creates a [DragSelectState] that is remembered across compositions.
  *
  * Changes to the provided initial values will **not** result in the state being recreated or
- * changed in any way if it has already been created. The exception is [persistSelectionMode], which is kept in sync
- * with [DragSelectState.persistSelectionMode] on every composition.
+ * changed in any way if it has already been created. The exception is [persistSelectionMode]: whenever the
+ * parameter changes, its new value is copied to [DragSelectState.persistSelectionMode]. A value assigned directly to
+ * the state is kept until the parameter changes again.
  *
  * @param[Item] The type of the items in the list.
  * @param[lazyGridState] The [LazyGridState] that will be used to control the items in the grid.
@@ -97,7 +99,7 @@ public fun <Item> rememberDragSelectState(
             )
         }
 
-    SideEffect { state.persistSelectionMode = persistSelectionMode }
+    LaunchedEffect(state, persistSelectionMode) { state.persistSelectionMode = persistSelectionMode }
 
     return state
 }
