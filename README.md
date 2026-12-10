@@ -164,6 +164,8 @@ fun <Item> Modifier.gridDragSelect(
 It provides the following functionality:
 
 - Adds a long-press drag gesture to select items.
+- In selection mode, shift+click selects every item between the last selected item and the clicked
+  one (desktop, web, or a hardware keyboard).
 - Maintains a list of selected items.
 - Expose a `inSelectionMode: Boolean` which you can use to display an unselected state.
 - If `enableAutoScroll` is `true` then the list will start to scroll when reaching the top or bottom

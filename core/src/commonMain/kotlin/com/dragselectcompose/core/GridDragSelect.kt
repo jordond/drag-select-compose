@@ -1,6 +1,8 @@
 package com.dragselectcompose.core
 
 import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.layout.PaddingValues
@@ -15,7 +17,13 @@ import androidx.compose.ui.composed
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.hapticfeedback.HapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerInputChange
+import androidx.compose.ui.input.pointer.PointerInputScope
+import androidx.compose.ui.input.pointer.PointerType
+import androidx.compose.ui.input.pointer.changedToUpIgnoreConsumed
+import androidx.compose.ui.input.pointer.isPrimaryPressed
+import androidx.compose.ui.input.pointer.isShiftPressed
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.Density
@@ -51,6 +59,10 @@ import kotlinx.coroutines.isActive
  *    // Build your gird
  * }
  * ```
+ *
+ * When the grid is in selection mode, holding shift while clicking an item (with a mouse or trackpad on desktop
+ * and web, or a hardware keyboard on mobile) selects every item between the last selected item and the clicked
+ * one. The existing selection is kept, and the clicked item's own click handler is not invoked.
  *
  * @param[Item] The type of item in the grid.
  * @param[items] The list of items in the grid.
@@ -107,8 +119,21 @@ public fun <Item> Modifier.gridDragSelect(
                 )
             }
 
+            detectShiftClick(state, contentPosition) { currentItems }
+        }.pointerInput(Unit) {
+            val contentPosition: (Offset) -> Offset = { position ->
+                state.gridState.layoutInfo.toContentPosition(
+                    position = position,
+                    contentPadding = currentContentPadding,
+                    layoutDirection = currentLayoutDirection,
+                    density = this,
+                )
+            }
+
             detectDragGesturesAfterLongPress(
                 onDragStart = { offset ->
+                    if (state.shiftClickInProgress) return@detectDragGesturesAfterLongPress
+
                     state.gridState.itemIndexAtPosition(contentPosition(offset))?.let { startIndex ->
                         val item = currentItems.getOrNull(startIndex)
                         if (item != null && state.selected.contains(item).not()) {
@@ -137,6 +162,61 @@ public fun <Item> Modifier.gridDragSelect(
             )
         }
     }
+
+/**
+ * Detects a click on an item while shift is held and the grid is in selection mode, then selects the range
+ * from the anchor to the clicked item with [DragSelectState.selectRange].
+ *
+ * Events are read and consumed in [PointerEventPass.Initial], so child click handlers such as `toggleable` do not
+ * also react to the click. Clicks without shift, outside selection mode, not on an item, or with a mouse button
+ * other than the primary one are left untouched. A shift press on an item in selection mode is handled here until
+ * release, however long it is held, and [DragSelectState.shiftClickInProgress] keeps the long-press drag from
+ * starting meanwhile. A shift long-press therefore behaves like a shift click, even on an item that is already
+ * selected. The range is only selected when the pointer is released within touch slop of where it went down, and
+ * not when the gesture is cancelled.
+ *
+ * @param[state] The [DragSelectState] to update.
+ * @param[contentPosition] Converts a pointer position into content coordinates.
+ * @param[items] Provides the current list of items in the grid.
+ */
+private suspend fun <Item> PointerInputScope.detectShiftClick(
+    state: DragSelectState<Item>,
+    contentPosition: (Offset) -> Offset,
+    items: () -> List<Item>,
+) {
+    awaitEachGesture {
+        val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+        val event = currentEvent
+        if (!event.keyboardModifiers.isShiftPressed || !state.inSelectionMode) return@awaitEachGesture
+        if (down.type == PointerType.Mouse && !event.buttons.isPrimaryPressed) return@awaitEachGesture
+
+        val index = state.gridState.itemIndexAtPosition(contentPosition(down.position)) ?: return@awaitEachGesture
+        down.consume()
+        state.shiftClickInProgress = true
+
+        try {
+            var isClick = true
+            do {
+                val next = awaitPointerEvent(PointerEventPass.Initial)
+                next.changes.forEach { change ->
+                    val moved = (change.position - down.position).getDistance() > viewConfiguration.touchSlop
+                    // A cancelled gesture arrives as a release that is already consumed.
+                    val cancelled = change.changedToUpIgnoreConsumed() && change.isConsumed
+                    if (moved || cancelled) {
+                        isClick = false
+                    }
+                    change.consume()
+                }
+            } while (next.changes.any { it.pressed })
+
+            if (isClick) {
+                state.selectRange(items(), index)
+            }
+        } finally {
+            state.shiftClickInProgress = false
+        }
+    }
+}
 
 /**
  * Calculates the auto-scroll speed based on the current drag position.
