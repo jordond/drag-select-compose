@@ -65,7 +65,12 @@ fun App() {
                     actions = {
                         Button(
                             onClick = {
-                                dragSelectState.toggleSelectionMode()
+                                if (dragSelectState.inSelectionMode) {
+                                    dragSelectState.disableSelectionMode()
+                                } else {
+                                    // Stay in selection mode until Cancel is pressed, even with nothing selected.
+                                    dragSelectState.enableSelectionMode(persist = true)
+                                }
                             },
                         ) {
                             val text = if (dragSelectState.inSelectionMode) "Cancel" else "Select"
