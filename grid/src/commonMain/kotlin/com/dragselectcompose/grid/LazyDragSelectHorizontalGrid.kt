@@ -94,6 +94,7 @@ public fun <Item> LazyDragSelectHorizontalGrid(
             autoScrollThreshold = autoScrollThreshold,
             enableHaptics = enableHaptics,
             hapticFeedback = hapticFeedback,
+            contentPadding = contentPadding,
         )
 
     LazyHorizontalGrid(
