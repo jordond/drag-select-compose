@@ -33,10 +33,11 @@ class ToggleableItemTest {
 
     private fun ComposeUiTest.setGrid(
         withGridDragSelect: Boolean = false,
+        persistSelectionMode: Boolean = false,
         onState: (DragSelectState<Int>) -> Unit,
     ) {
         setContent {
-            val state = rememberDragSelectState<Int>()
+            val state = rememberDragSelectState<Int>(persistSelectionMode = persistSelectionMode)
             onState(state)
             val dragSelect =
                 if (withGridDragSelect) {
@@ -112,6 +113,59 @@ class ToggleableItemTest {
 
             state.selected shouldBe emptyList()
             state.inSelectionMode shouldBe false
+        }
+
+    @Test
+    fun tappingLastSelectedItemKeepsPersistedSelectionMode() =
+        runComposeUiTest {
+            lateinit var state: DragSelectState<Int>
+            setGrid(persistSelectionMode = true) { state = it }
+            runOnIdle { state.enableSelectionMode() }
+
+            onNodeWithTag("item-3").performClick()
+            waitForIdle()
+            state.selected shouldBe listOf(3)
+
+            onNodeWithTag("item-3").performClick()
+            waitForIdle()
+            state.selected shouldBe emptyList()
+            state.inSelectionMode shouldBe true
+
+            onNodeWithTag("item-1").performClick()
+            waitForIdle()
+            state.selected shouldBe listOf(1)
+        }
+
+    @Test
+    fun tappingLastSelectedItemLeavesButtonEnteredSelectionModeByDefault() =
+        runComposeUiTest {
+            lateinit var state: DragSelectState<Int>
+            setGrid { state = it }
+            runOnIdle { state.enableSelectionMode() }
+
+            onNodeWithTag("item-3").performClick()
+            waitForIdle()
+            onNodeWithTag("item-3").performClick()
+            waitForIdle()
+
+            state.selected shouldBe emptyList()
+            state.inSelectionMode shouldBe false
+        }
+
+    @Test
+    fun tappingLastSelectedItemKeepsSelectionModeEnteredWithPersist() =
+        runComposeUiTest {
+            lateinit var state: DragSelectState<Int>
+            setGrid { state = it }
+            runOnIdle { state.enableSelectionMode(persist = true) }
+
+            onNodeWithTag("item-3").performClick()
+            waitForIdle()
+            onNodeWithTag("item-3").performClick()
+            waitForIdle()
+
+            state.selected shouldBe emptyList()
+            state.inSelectionMode shouldBe true
         }
 
     @Test

@@ -182,6 +182,35 @@ to `rememberDragSelectState` to compare your items:
 val dragSelectState = rememberDragSelectState<Foo>(compareSelector = { it.someProperty })
 ```
 
+By default selection mode ends as soon as the last item is deselected. To keep it on until
+`disableSelectionMode()` or `toggleSelectionMode()` is called, set `persistSelectionMode`:
+
+```kotlin
+val dragSelectState = rememberDragSelectState<Foo>(persistSelectionMode = true)
+
+// It can also be changed later, either by passing a new value to rememberDragSelectState
+// or by setting it on the state. A direct assignment lasts until the parameter changes.
+dragSelectState.persistSelectionMode = false
+```
+
+To only keep selection mode on when it was entered from a button, such as a "Select" action, use
+`enableSelectionMode(persist = true)`. Selection mode started by a long press still ends when the
+last item is deselected:
+
+```kotlin
+Button(
+    onClick = {
+        if (dragSelectState.inSelectionMode) {
+            dragSelectState.disableSelectionMode()
+        } else {
+            dragSelectState.enableSelectionMode(persist = true)
+        }
+    },
+) {
+    Text(if (dragSelectState.inSelectionMode) "Cancel" else "Select")
+}
+```
+
 You can then use `DragSelectState` to render your list of items:
 
 ### Basic Example
