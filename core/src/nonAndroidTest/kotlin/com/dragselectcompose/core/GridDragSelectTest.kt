@@ -9,12 +9,15 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performMouseInput
+import androidx.compose.ui.test.performMultiModalInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.dp
@@ -64,6 +67,22 @@ class GridDragSelectTest {
         test.mainClock.advanceTimeBy(1_000)
         // The first move after the long press only arms the drag; nudge inside the same item.
         performTouchInput { moveTo(at + Offset(1f, 1f)) }
+    }
+
+    private fun ComposeUiTest.shiftClick(at: Offset) {
+        onNodeWithTag("grid").performMultiModalInput {
+            key { keyDown(Key.ShiftLeft) }
+            mouse { click(at) }
+            key { keyUp(Key.ShiftLeft) }
+        }
+        waitForIdle()
+    }
+
+    private fun ComposeUiTest.longPressAndRelease(index: Int) {
+        val grid = onNodeWithTag("grid")
+        grid.longPress(this, center(index))
+        grid.performTouchInput { up() }
+        waitForIdle()
     }
 
     @Test
@@ -174,5 +193,67 @@ class GridDragSelectTest {
 
             state.selected shouldBe emptyList()
             state.inSelectionMode shouldBe false
+        }
+
+    @Test
+    fun shiftClickSelectsRangeFromLongPressAnchor() =
+        runComposeUiTest {
+            lateinit var state: DragSelectState<Int>
+            setGrid { state = it }
+
+            longPressAndRelease(1)
+            shiftClick(center(7))
+
+            state.selected.toSet() shouldBe (1..7).toSet()
+        }
+
+    @Test
+    fun shiftClickExtendsBackwards() =
+        runComposeUiTest {
+            lateinit var state: DragSelectState<Int>
+            setGrid { state = it }
+
+            longPressAndRelease(8)
+            shiftClick(center(3))
+
+            state.selected.toSet() shouldBe (3..8).toSet()
+        }
+
+    @Test
+    fun shiftClickChainsFromLastTarget() =
+        runComposeUiTest {
+            lateinit var state: DragSelectState<Int>
+            setGrid { state = it }
+
+            longPressAndRelease(1)
+            shiftClick(center(4))
+            shiftClick(center(9))
+
+            state.selected.toSet() shouldBe (1..9).toSet()
+        }
+
+    @Test
+    fun shiftClickOutsideSelectionModeDoesNothing() =
+        runComposeUiTest {
+            lateinit var state: DragSelectState<Int>
+            setGrid { state = it }
+
+            shiftClick(center(5))
+
+            state.selected shouldBe emptyList()
+            state.inSelectionMode shouldBe false
+        }
+
+    @Test
+    fun plainMouseClickDoesNotSelectRange() =
+        runComposeUiTest {
+            lateinit var state: DragSelectState<Int>
+            setGrid { state = it }
+
+            longPressAndRelease(1)
+            onNodeWithTag("grid").performMouseInput { click(center(7)) }
+            waitForIdle()
+
+            state.selected shouldBe listOf(1)
         }
 }

@@ -227,4 +227,121 @@ class DragSelectStateTest {
         (a == b) shouldBe true
         a.hashCode() shouldBe b.hashCode()
     }
+
+    @Test
+    fun selectRangeSelectsFromAnchorForward() {
+        val state = stateOf<Int>()
+        state.addSelected(2)
+
+        state.selectRange((0..9).toList(), 6)
+
+        state.selected shouldBe listOf(2, 3, 4, 5, 6)
+    }
+
+    @Test
+    fun selectRangeSelectsBackwards() {
+        val state = stateOf<Int>()
+        state.addSelected(7)
+
+        state.selectRange((0..9).toList(), 3)
+
+        state.selected.toSet() shouldBe (3..7).toSet()
+    }
+
+    @Test
+    fun selectRangeKeepsExistingSelectionWithoutDuplicates() {
+        val state = stateOf<Int>()
+        state.addSelected(0)
+        state.addSelected(4)
+
+        state.selectRange((0..9).toList(), 6)
+
+        state.selected shouldBe listOf(0, 4, 5, 6)
+    }
+
+    @Test
+    fun selectRangeMovesAnchor() {
+        val state = stateOf<Int>()
+        val items = (0..9).toList()
+        state.addSelected(2)
+
+        state.selectRange(items, 5)
+        state.selectRange(items, 8)
+
+        state.selected shouldBe (2..8).toList()
+        state.anchorKey shouldBe 8
+    }
+
+    @Test
+    fun selectRangeWithoutAnchorSelectsOnlyTarget() {
+        val state = stateOf<Int>()
+        state.enableSelectionMode()
+
+        state.selectRange((0..9).toList(), 4)
+
+        state.selected shouldBe listOf(4)
+        state.anchorKey shouldBe 4
+    }
+
+    @Test
+    fun selectRangeWithAnchorMissingFromItemsSelectsOnlyTarget() {
+        val state = stateOf<Int>()
+        state.addSelected(42)
+
+        state.selectRange((0..9).toList(), 4)
+
+        state.selected shouldBe listOf(42, 4)
+    }
+
+    @Test
+    fun selectRangeOutOfBoundsIsNoOp() {
+        val state = stateOf<Int>()
+        state.addSelected(2)
+
+        state.selectRange((0..9).toList(), 10)
+
+        state.selected shouldBe listOf(2)
+        state.anchorKey shouldBe 2
+    }
+
+    @Test
+    fun selectRangeUsesCompareSelector() {
+        val state = stateOf<Photo> { it.id }
+        state.addSelected(Photo(1, "old"))
+        val items = (0..4).map { Photo(it, "new") }
+
+        state.selectRange(items, 3)
+
+        state.selected shouldBe listOf(Photo(1, "old"), Photo(2, "new"), Photo(3, "new"))
+    }
+
+    @Test
+    fun disableSelectionModeClearsAnchor() {
+        val state = stateOf<Int>()
+        state.addSelected(3)
+
+        state.disableSelectionMode()
+
+        state.anchorKey shouldBe null
+    }
+
+    @Test
+    fun removeSelectedKeepsAnchor() {
+        val state = stateOf<Int>()
+        state.addSelected(1)
+        state.addSelected(3)
+
+        state.removeSelected(3)
+
+        state.anchorKey shouldBe 3
+    }
+
+    @Test
+    fun startDragSetsAnchor() {
+        val state = stateOf<Int>()
+
+        state.startDrag(item = 5, index = 5)
+
+        state.anchorKey shouldBe 5
+    }
 }

@@ -119,6 +119,12 @@ public class DragSelectState<Item>(
     internal val autoScrollSpeed = mutableStateOf(0f)
 
     /**
+     * The [compareSelector] key of the last item that was selected on its own, used as the start of a
+     * shift+click range. `null` when there is no anchor.
+     */
+    internal var anchorKey: Any? = null
+
+    /**
      * Will only invoke [block] if the initial index is not [DragState.NONE].
      * Meaning we are in selection mode.
      */
@@ -141,6 +147,34 @@ public class DragSelectState<Item>(
     }
 
     /**
+     * Selects every item between the anchor and [toIndex] in [items], keeping the current selection.
+     *
+     * The anchor is the last item selected on its own. When it is missing or no longer in [items], only the
+     * item at [toIndex] is selected. The item at [toIndex] becomes the new anchor. Does nothing when
+     * [toIndex] is out of bounds.
+     *
+     * @param[items] The list of items in the grid.
+     * @param[toIndex] The index of the item that was shift+clicked.
+     */
+    internal fun selectRange(
+        items: List<Item>,
+        toIndex: Int,
+    ) {
+        val target = items.getOrNull(toIndex) ?: return
+        val anchorIndex =
+            anchorKey
+                ?.let { key -> items.indexOfFirst { compareSelector(it) == key } }
+                ?.takeIf { it >= 0 }
+                ?: toIndex
+
+        val range = items.subList(minOf(anchorIndex, toIndex), maxOf(anchorIndex, toIndex) + 1)
+        val newSelection = (selectedState + range).distinctBy { compareSelector(it) }
+
+        updateSelected(newSelection)
+        anchorKey = compareSelector(target)
+    }
+
+    /**
      * Enables selection mode with no items selected.
      */
     public fun enableSelectionMode() {
@@ -155,6 +189,7 @@ public class DragSelectState<Item>(
     public fun disableSelectionMode() {
         selectedState = emptyList()
         manualSelectionMode = false
+        anchorKey = null
     }
 
     /**
@@ -219,11 +254,13 @@ public class DragSelectState<Item>(
 
     /**
      * Adds the provided item to the selected items.
+     * The item also becomes the start of the next shift+click range.
      *
      * @param[item] The item to add.
      */
     public fun addSelected(item: Item) {
         selectedState += item
+        anchorKey = compareSelector(item)
     }
 
     /**
