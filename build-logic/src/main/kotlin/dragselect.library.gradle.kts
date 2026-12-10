@@ -15,7 +15,18 @@ val libs: VersionCatalog = the<VersionCatalogsExtension>().named("libs")
 
 @OptIn(ExperimentalAbiValidation::class)
 kotlin {
-    applyDefaultHierarchyTemplate()
+    // Compose UI tests (runComposeUiTest) need Robolectric on Android, so they live in a source set
+    // shared by every other target; commonTest holds only the platform-agnostic unit tests.
+    applyDefaultHierarchyTemplate {
+        common {
+            group("nonAndroid") {
+                withJvm()
+                withJs()
+                withWasmJs()
+                withNative()
+            }
+        }
+    }
     explicitApi()
 
     abiValidation {
@@ -59,6 +70,10 @@ kotlin {
         compilerOptions {
             jvmTarget.set(JvmTarget.JVM_11)
         }
+
+        withHostTest {
+            isIncludeAndroidResources = true
+        }
     }
 
     jvm {
@@ -83,10 +98,20 @@ kotlin {
             implementation(libs.findLibrary("compose-runtime").get())
             implementation(libs.findLibrary("compose-foundation").get())
         }
+        commonTest.dependencies {
+            implementation(kotlin("test"))
+            implementation(libs.findLibrary("kotlinx-coroutines-test").get())
+            implementation(libs.findLibrary("kotest-assertions").get())
+            implementation(libs.findLibrary("turbine").get())
+        }
+        getByName("nonAndroidTest").dependencies {
+            implementation(libs.findLibrary("compose-ui-test").get())
+        }
     }
 }
 
-// The libraries have no Compose UI tests and no js/wasmJs executable, which this check (CMP-4906) requires.
+// Compose UI tests run on js/wasmJs, but this check (CMP-4906) demands a js/wasmJs executable
+// binary, which a library does not have. The tests run fine without it, so keep it disabled.
 tasks.matching { it.name.startsWith("checkComposeUiTestConfigurationFor") }.configureEach {
     enabled = false
 }

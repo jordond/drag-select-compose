@@ -16,6 +16,9 @@ coil = "3.7.0"
 ktor = "3.6.2"
 publish = "0.37.0"
 poko = "0.23.2"
+coroutines = "1.11.0"
+kotest = "6.2.7"
+turbine = "1.2.1"
 spotless = "8.11.0"
 ktlint = "1.8.0"
 
@@ -31,6 +34,12 @@ compose-desktop = { module = "org.jetbrains.compose.desktop:desktop-jvm", versio
 compose-ui-tooling-preview = { module = "org.jetbrains.compose.ui:ui-tooling-preview", version.ref = "compose-plugin" }
 compose-material-icons-core = { module = "org.jetbrains.compose.material:material-icons-core", version.ref = "material-icons" }
 compose-material-icons-extended = { module = "org.jetbrains.compose.material:material-icons-extended", version.ref = "material-icons" }
+
+compose-ui-test = { module = "org.jetbrains.compose.ui:ui-test", version.ref = "compose-plugin" }
+
+kotlinx-coroutines-test = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-test", version.ref = "coroutines" }
+kotest-assertions = { module = "io.kotest:kotest-assertions-core", version.ref = "kotest" }
+turbine = { module = "app.cash.turbine:turbine", version.ref = "turbine" }
 
 coil = { module = "io.coil-kt.coil3:coil-compose", version.ref = "coil" }
 coil-ktor = { module = "io.coil-kt.coil3:coil-network-ktor3", version.ref = "coil" }
