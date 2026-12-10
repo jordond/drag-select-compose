@@ -5,6 +5,9 @@ import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.gestures.scrollBy
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.lazy.grid.LazyGridItemInfo
+import androidx.compose.foundation.lazy.grid.LazyGridLayoutInfo
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -22,6 +25,10 @@ import androidx.compose.ui.input.pointer.changedToUpIgnoreConsumed
 import androidx.compose.ui.input.pointer.isPrimaryPressed
 import androidx.compose.ui.input.pointer.isShiftPressed
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.round
 import androidx.compose.ui.unit.toIntRect
 import kotlinx.coroutines.delay
@@ -35,14 +42,18 @@ import kotlinx.coroutines.isActive
  * ```
  * val items: List<Int> = (0..100).map { it }
  *
+ * val padding = PaddingValues(16.dp)
+ *
  * LazyVerticalGrid(
  *     state = dragSelectState.lazyGridState,
  *     columns = GridCells.Adaptive(minSize = 128.dp),
+ *     contentPadding = padding,
  *     verticalArrangement = Arrangement.spacedBy(3.dp),
  *     horizontalArrangement = Arrangement.spacedBy(3.dp),
  *     modifier = modifier.gridDragSelect(
  *         items = items,
  *         state = dragSelectState,
+ *         contentPadding = padding,
  *     ),
  * ) {
  *    // Build your gird
@@ -60,6 +71,9 @@ import kotlinx.coroutines.isActive
  * @param[autoScrollThreshold] The distance from the edge of the grid to start auto-scrolling.
  * @param[enableHaptics] Whether to enable haptic feedback when dragging.
  * @param[hapticFeedback] The [HapticFeedback] to use, defaults to [GridDragSelectDefaults.hapticsFeedback].
+ * @param[contentPadding] The `contentPadding` passed to the lazy grid. The main-axis padding is read from the grid's
+ * layout info, but the cross-axis padding is not exposed there, so pass the same value here for touches to hit the
+ * correct item when the grid has left and right padding (vertical grid) or top and bottom padding (horizontal grid).
  * @return A [Modifier] that enables drag selection for a [LazyGridState].
  */
 public fun <Item> Modifier.gridDragSelect(
@@ -69,6 +83,7 @@ public fun <Item> Modifier.gridDragSelect(
     autoScrollThreshold: Float? = null,
     enableHaptics: Boolean = true,
     hapticFeedback: HapticFeedback? = null,
+    contentPadding: PaddingValues = PaddingValues(0.dp),
 ): Modifier =
     composed {
         val scrollThreshold: Float = autoScrollThreshold ?: GridDragSelectDefaults.autoScrollThreshold
@@ -91,15 +106,35 @@ public fun <Item> Modifier.gridDragSelect(
             }
 
         val currentItems by rememberUpdatedState(items)
+        val currentContentPadding by rememberUpdatedState(contentPadding)
+        val currentLayoutDirection by rememberUpdatedState(LocalLayoutDirection.current)
 
         pointerInput(Unit) {
-            detectShiftClick(state) { currentItems }
+            val contentPosition: (Offset) -> Offset = { position ->
+                state.gridState.layoutInfo.toContentPosition(
+                    position = position,
+                    contentPadding = currentContentPadding,
+                    layoutDirection = currentLayoutDirection,
+                    density = this,
+                )
+            }
+
+            detectShiftClick(state, contentPosition) { currentItems }
         }.pointerInput(Unit) {
+            val contentPosition: (Offset) -> Offset = { position ->
+                state.gridState.layoutInfo.toContentPosition(
+                    position = position,
+                    contentPadding = currentContentPadding,
+                    layoutDirection = currentLayoutDirection,
+                    density = this,
+                )
+            }
+
             detectDragGesturesAfterLongPress(
                 onDragStart = { offset ->
                     if (state.shiftClickInProgress) return@detectDragGesturesAfterLongPress
 
-                    state.gridState.itemIndexAtPosition(offset)?.let { startIndex ->
+                    state.gridState.itemIndexAtPosition(contentPosition(offset))?.let { startIndex ->
                         val item = currentItems.getOrNull(startIndex)
                         if (item != null && state.selected.contains(item).not()) {
                             haptics?.performHapticFeedback(HapticFeedbackType.LongPress)
@@ -114,7 +149,7 @@ public fun <Item> Modifier.gridDragSelect(
                         autoScrollSpeed.value = gridState.calculateScrollSpeed(change, scrollThreshold)
 
                         val itemPosition =
-                            gridState.getItemPosition(change.position)
+                            gridState.getItemPosition(contentPosition(change.position))
                                 ?: return@whenDragging
 
                         val newSelection =
@@ -141,10 +176,12 @@ public fun <Item> Modifier.gridDragSelect(
  * not when the gesture is cancelled.
  *
  * @param[state] The [DragSelectState] to update.
+ * @param[contentPosition] Converts a pointer position into content coordinates.
  * @param[items] Provides the current list of items in the grid.
  */
 private suspend fun <Item> PointerInputScope.detectShiftClick(
     state: DragSelectState<Item>,
+    contentPosition: (Offset) -> Offset,
     items: () -> List<Item>,
 ) {
     awaitEachGesture {
@@ -153,7 +190,7 @@ private suspend fun <Item> PointerInputScope.detectShiftClick(
         if (!event.keyboardModifiers.isShiftPressed || !state.inSelectionMode) return@awaitEachGesture
         if (down.type == PointerType.Mouse && !event.buttons.isPrimaryPressed) return@awaitEachGesture
 
-        val index = state.gridState.itemIndexAtPosition(down.position) ?: return@awaitEachGesture
+        val index = state.gridState.itemIndexAtPosition(contentPosition(down.position)) ?: return@awaitEachGesture
         down.consume()
         state.shiftClickInProgress = true
 
@@ -182,7 +219,43 @@ private suspend fun <Item> PointerInputScope.detectShiftClick(
 }
 
 /**
+ * A [Modifier] that enables drag selection for a [LazyGridState].
+ *
+ * Kept for binary compatibility with callers compiled before `contentPadding` was added.
+ *
+ * @param[Item] The type of item in the grid.
+ * @param[items] The list of items in the grid.
+ * @param[state] The [DragSelectState] for maintaining state
+ * @param[enableAutoScroll] Whether to enable auto-scrolling when dragging near the edge of the grid.
+ * @param[autoScrollThreshold] The distance from the edge of the grid to start auto-scrolling.
+ * @param[enableHaptics] Whether to enable haptic feedback when dragging.
+ * @param[hapticFeedback] The [HapticFeedback] to use, defaults to [GridDragSelectDefaults.hapticsFeedback].
+ * @return A [Modifier] that enables drag selection for a [LazyGridState].
+ */
+@Deprecated("Kept for binary compatibility.", level = DeprecationLevel.HIDDEN)
+public fun <Item> Modifier.gridDragSelect(
+    items: List<Item>,
+    state: DragSelectState<Item>,
+    enableAutoScroll: Boolean = true,
+    autoScrollThreshold: Float? = null,
+    enableHaptics: Boolean = true,
+    hapticFeedback: HapticFeedback? = null,
+): Modifier =
+    gridDragSelect(
+        items = items,
+        state = state,
+        enableAutoScroll = enableAutoScroll,
+        autoScrollThreshold = autoScrollThreshold,
+        enableHaptics = enableHaptics,
+        hapticFeedback = hapticFeedback,
+        contentPadding = PaddingValues(0.dp),
+    )
+
+/**
  * Calculates the auto-scroll speed based on the current drag position.
+ *
+ * The distance is measured from the edges of the grid container, so the content padding counts as part of the
+ * scrollable edge area.
  *
  * @param[change] The [PointerInputChange] for the current drag position.
  * @param[scrollThreshold] The distance from the edge of the grid to start auto-scrolling.
@@ -205,14 +278,14 @@ private fun LazyGridState.calculateScrollSpeed(
 /**
  * Gets the index of the item that was hit by the drag.
  *
- * @param[hitPoint] The point where the drag hit the grid.
+ * @param[hitPoint] The point where the drag hit the grid, in content coordinates.
  * @return The index of the item that was hit by the drag.
  */
 private fun LazyGridState.itemIndexAtPosition(hitPoint: Offset): Int? {
-    val layoutPoint = toLayoutPosition(hitPoint).round()
+    val position = hitPoint.round()
     val found =
         layoutInfo.visibleItemsInfo.find { itemInfo ->
-            itemInfo.size.toIntRect().contains(layoutPoint - itemInfo.offset)
+            itemInfo.size.toIntRect().contains(position - itemInfo.offset)
         }
 
     return found?.index
@@ -221,7 +294,7 @@ private fun LazyGridState.itemIndexAtPosition(hitPoint: Offset): Int? {
 /**
  * Gets the index of the item that was hit by the drag.
  *
- * @param[hitPoint] The point where the drag hit the grid.
+ * @param[hitPoint] The point where the drag hit the grid, in content coordinates.
  * @return The index of the item that was hit by the drag, or the index of the last item if the
  * drag has gone past the last item.
  */
@@ -232,7 +305,7 @@ private fun LazyGridState.getItemPosition(hitPoint: Offset): Int? =
 /**
  * Determines if the drag has gone past the last item in the list.
  *
- * @param[hitPoint] The point where the drag hit the grid.
+ * @param[hitPoint] The point where the drag hit the grid, in content coordinates.
  * @return True if the drag has gone past the last item in the list, false otherwise.
  */
 private fun LazyGridState.isPastLastItem(hitPoint: Offset): Boolean {
@@ -244,26 +317,59 @@ private fun LazyGridState.isPastLastItem(hitPoint: Offset): Boolean {
             ?: return false
 
     // Determine if we have dragged past the last item in the list
-    return toLayoutPosition(hitPoint).y > lastItem.offset.y
+    return when (layoutInfo.orientation) {
+        Orientation.Vertical -> hitPoint.y > lastItem.offset.y
+        Orientation.Horizontal -> hitPoint.x > lastItem.offset.x
+    }
 }
 
 /**
- * Converts a point in the grid's visual space to the space used by [LazyGridState.layoutInfo] item offsets.
+ * Converts [position] from the grid's local coordinates into the coordinate space used by
+ * [LazyGridItemInfo.offset].
  *
- * With [androidx.compose.foundation.lazy.grid.LazyGridLayoutInfo.reverseLayout], item offsets are still
- * measured from the start of the main axis, so the main axis coordinate is mirrored across the viewport.
+ * The main-axis padding comes from [LazyGridLayoutInfo.beforeContentPadding] and handles reverse layout. The
+ * cross-axis padding comes from [contentPadding]. Horizontal grids are mirrored in RTL, so their x axis is flipped
+ * first. Vertical grids already report physical x offsets, so only the left padding is removed.
  *
- * @param[hitPoint] The point in the grid's visual space.
- * @return The point in the item offset space.
+ * @param[position] The position in the grid's local coordinates.
+ * @param[contentPadding] The content padding applied to the grid.
+ * @param[layoutDirection] The layout direction of the grid.
+ * @param[density] The [Density] used to convert the padding to pixels.
+ * @return The position relative to the start of the grid content.
  */
-private fun LazyGridState.toLayoutPosition(hitPoint: Offset): Offset {
-    if (!layoutInfo.reverseLayout) return hitPoint
+private fun LazyGridLayoutInfo.toContentPosition(
+    position: Offset,
+    contentPadding: PaddingValues,
+    layoutDirection: LayoutDirection,
+    density: Density,
+): Offset {
+    val vertical = orientation == Orientation.Vertical
+    val x =
+        if (!vertical && layoutDirection == LayoutDirection.Rtl) {
+            viewportSize.width - position.x
+        } else {
+            position.x
+        }
+    val main = if (vertical) position.y else x
+    val cross = if (vertical) x else position.y
+    val viewportMain = if (vertical) viewportSize.height else viewportSize.width
+    val contentMain =
+        if (reverseLayout) {
+            viewportMain - beforeContentPadding - main
+        } else {
+            main - beforeContentPadding
+        }
+    val crossPadding =
+        with(density) {
+            if (vertical) {
+                contentPadding.calculateLeftPadding(layoutDirection).roundToPx()
+            } else {
+                contentPadding.calculateTopPadding().roundToPx()
+            }
+        }
+    val contentCross = cross - crossPadding
 
-    val viewport = layoutInfo.viewportSize
-    return when (layoutInfo.orientation) {
-        Orientation.Vertical -> hitPoint.copy(y = viewport.height - hitPoint.y)
-        Orientation.Horizontal -> hitPoint.copy(x = viewport.width - hitPoint.x)
-    }
+    return if (vertical) Offset(contentCross, contentMain) else Offset(contentMain, contentCross)
 }
 
 /**

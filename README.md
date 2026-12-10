@@ -157,6 +157,7 @@ fun <Item> Modifier.gridDragSelect(
     autoScrollThreshold: Float? = null,
     enableHaptics: Boolean = true,
     hapticFeedback: HapticFeedback? = null,
+    contentPadding: PaddingValues = PaddingValues(0.dp),
 ): Modifier
 ```
 
@@ -170,6 +171,8 @@ It provides the following functionality:
 - If `enableAutoScroll` is `true` then the list will start to scroll when reaching the top or bottom
   of the list.
 - Will trigger a "long-press" haptics if `enableHaptics` is `true`.
+- If your grid has `contentPadding`, pass the same value as `contentPadding` so touches hit the right
+  item. The `LazyDragSelect*Grid` wrappers do this for you.
 
 **Note:** By default selected items will be compared using an equality check. If your item is not
 a `data class` you must implement `equals` and `hashCode` for your item. Or you can pass a lambda
