@@ -1,7 +1,10 @@
 package com.dragselectcompose.core
 
+import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.gestures.scrollBy
+import androidx.compose.foundation.lazy.grid.LazyGridItemInfo
+import androidx.compose.foundation.lazy.grid.LazyGridLayoutInfo
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -114,6 +117,9 @@ public fun <Item> Modifier.gridDragSelect(
 /**
  * Calculates the auto-scroll speed based on the current drag position.
  *
+ * The distance is measured from the edges of the grid container, so the content padding counts as part of the
+ * scrollable edge area.
+ *
  * @param[change] The [PointerInputChange] for the current drag position.
  * @param[scrollThreshold] The distance from the edge of the grid to start auto-scrolling.
  * @return The auto-scroll speed.
@@ -139,9 +145,10 @@ private fun LazyGridState.calculateScrollSpeed(
  * @return The index of the item that was hit by the drag.
  */
 private fun LazyGridState.itemIndexAtPosition(hitPoint: Offset): Int? {
+    val position = layoutInfo.toContentPosition(hitPoint).round()
     val found =
         layoutInfo.visibleItemsInfo.find { itemInfo ->
-            itemInfo.size.toIntRect().contains(hitPoint.round() - itemInfo.offset)
+            itemInfo.size.toIntRect().contains(position - itemInfo.offset)
         }
 
     return found?.index
@@ -173,7 +180,32 @@ private fun LazyGridState.isPastLastItem(hitPoint: Offset): Boolean {
             ?: return false
 
     // Determine if we have dragged past the last item in the list
-    return hitPoint.y > lastItem.offset.y
+    val position = layoutInfo.toContentPosition(hitPoint)
+    return when (layoutInfo.orientation) {
+        Orientation.Vertical -> position.y > lastItem.offset.y
+        Orientation.Horizontal -> position.x > lastItem.offset.x
+    }
+}
+
+/**
+ * Converts [position] from the grid's local coordinates into the coordinate space used by
+ * [LazyGridItemInfo.offset], accounting for the content padding and reverse layout on the main axis.
+ *
+ * @param[position] The position in the grid's local coordinates.
+ * @return The position relative to the start of the grid content.
+ */
+private fun LazyGridLayoutInfo.toContentPosition(position: Offset): Offset {
+    val vertical = orientation == Orientation.Vertical
+    val main = if (vertical) position.y else position.x
+    val viewportMain = if (vertical) viewportSize.height else viewportSize.width
+    val contentMain =
+        if (reverseLayout) {
+            viewportMain - beforeContentPadding - main
+        } else {
+            main - beforeContentPadding
+        }
+
+    return if (vertical) position.copy(y = contentMain) else position.copy(x = contentMain)
 }
 
 /**
