@@ -96,6 +96,7 @@ public fun <Item> LazyDragSelectVerticalGrid(
             enableHaptics = enableHaptics,
             hapticFeedback = hapticFeedback,
             itemIndexForLazyIndex = indexMap::itemIndexOf,
+            contentPadding = contentPadding,
         )
 
     LazyVerticalGrid(
