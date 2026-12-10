@@ -10,6 +10,9 @@ import androidx.compose.foundation.lazy.grid.LazyHorizontalGrid
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
@@ -41,11 +44,12 @@ class GridDragSelectTest {
         reverseLayout: Boolean = false,
         verticalSpacing: Dp = 0.dp,
         layoutDirection: LayoutDirection = LayoutDirection.Ltr,
+        persistSelectionMode: () -> Boolean = { false },
         onState: (DragSelectState<Int>) -> Unit,
     ) {
         setContent {
             CompositionLocalProvider(LocalLayoutDirection provides layoutDirection) {
-                val state = rememberDragSelectState<Int>()
+                val state = rememberDragSelectState<Int>(persistSelectionMode = persistSelectionMode())
                 onState(state)
                 LazyVerticalGrid(
                     columns = GridCells.Fixed(3),
@@ -134,6 +138,76 @@ class GridDragSelectTest {
             state.selected shouldBe listOf(4)
             state.inSelectionMode shouldBe true
             state.dragState.isDragging shouldBe false
+        }
+
+    @Test
+    fun longPressThenDeselectKeepsPersistedSelectionMode() =
+        runComposeUiTest {
+            lateinit var state: DragSelectState<Int>
+            setGrid(persistSelectionMode = { true }) { state = it }
+
+            onNodeWithTag("grid").longPress(this, center(4))
+            onNodeWithTag("grid").performTouchInput { up() }
+            runOnIdle { state.removeSelected(4) }
+
+            state.selected shouldBe emptyList()
+            state.inSelectionMode shouldBe true
+        }
+
+    @Test
+    fun longPressThenDeselectExitsSelectionModeByDefault() =
+        runComposeUiTest {
+            lateinit var state: DragSelectState<Int>
+            setGrid { state = it }
+
+            onNodeWithTag("grid").longPress(this, center(4))
+            onNodeWithTag("grid").performTouchInput { up() }
+            runOnIdle { state.removeSelected(4) }
+
+            state.selected shouldBe emptyList()
+            state.inSelectionMode shouldBe false
+        }
+
+    @Test
+    fun persistSelectionModeFollowsParameterChanges() =
+        runComposeUiTest {
+            lateinit var state: DragSelectState<Int>
+            var persist by mutableStateOf(false)
+            setGrid(persistSelectionMode = { persist }) { state = it }
+            runOnIdle { state.persistSelectionMode shouldBe false }
+
+            persist = true
+            runOnIdle { state.persistSelectionMode shouldBe true }
+
+            onNodeWithTag("grid").longPress(this, center(4))
+            onNodeWithTag("grid").performTouchInput { up() }
+            runOnIdle { state.removeSelected(4) }
+            state.inSelectionMode shouldBe true
+
+            persist = false
+            runOnIdle { state.persistSelectionMode shouldBe false }
+        }
+
+    @Test
+    fun directPersistSelectionModeAssignmentSurvivesRecomposition() =
+        runComposeUiTest {
+            lateinit var state: DragSelectState<Int>
+            var persist by mutableStateOf(true)
+            var tick by mutableStateOf(0)
+            setGrid(persistSelectionMode = {
+                tick
+                persist
+            }) { state = it }
+            runOnIdle { state.persistSelectionMode shouldBe true }
+
+            runOnIdle { state.persistSelectionMode = false }
+            tick++
+            runOnIdle { state.persistSelectionMode shouldBe false }
+
+            persist = false
+            runOnIdle { state.persistSelectionMode shouldBe false }
+            persist = true
+            runOnIdle { state.persistSelectionMode shouldBe true }
         }
 
     @Test
