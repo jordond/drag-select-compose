@@ -17,7 +17,6 @@ import com.dragselectcompose.grid.indicator.internal.RadioButtonUnchecked
  * Default options for [IndicatorIcon].
  */
 public object IndicatorIconDefaults {
-
     /**
      * Default shape for [IndicatorIcon].
      */
@@ -46,15 +45,16 @@ public object IndicatorIconDefaults {
         backgroundColor: Color = MaterialTheme.colorScheme.surfaceColorAtElevation(3.dp),
         border: Dp = 2.dp,
         shape: Shape = IconShape,
-    ): IndicatorIconOptions = IndicatorIconOptions(
-        icon = icon,
-        tint = tint,
-        contentDescription = contentDescription,
-        padding = padding,
-        backgroundColor = backgroundColor,
-        border = border,
-        shape = shape,
-    )
+    ): IndicatorIconOptions =
+        IndicatorIconOptions(
+            icon = icon,
+            tint = tint,
+            contentDescription = contentDescription,
+            padding = padding,
+            backgroundColor = backgroundColor,
+            border = border,
+            shape = shape,
+        )
 
     /**
      * Default options for 'unselected' [IndicatorIcon].
@@ -78,13 +78,14 @@ public object IndicatorIconDefaults {
         backgroundColor: Color? = null,
         border: Dp? = null,
         shape: Shape? = null,
-    ): IndicatorIconOptions = IndicatorIconOptions(
-        icon = icon,
-        tint = tint,
-        contentDescription = contentDescription,
-        padding = padding,
-        backgroundColor = backgroundColor,
-        border = border,
-        shape = shape,
-    )
+    ): IndicatorIconOptions =
+        IndicatorIconOptions(
+            icon = icon,
+            tint = tint,
+            contentDescription = contentDescription,
+            padding = padding,
+            backgroundColor = backgroundColor,
+            border = border,
+            shape = shape,
+        )
 }

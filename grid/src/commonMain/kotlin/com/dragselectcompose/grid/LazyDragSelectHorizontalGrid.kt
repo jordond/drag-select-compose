@@ -86,14 +86,15 @@ public fun <Item> LazyDragSelectHorizontalGrid(
     hapticFeedback: HapticFeedback? = null,
     content: LazyDragSelectGridScope<Item>.() -> Unit,
 ) {
-    val dragSelectModifier = modifier.gridDragSelect(
-        items = items,
-        state = state,
-        enableAutoScroll = userScrollEnabled && enableAutoScroll,
-        autoScrollThreshold = autoScrollThreshold,
-        enableHaptics = enableHaptics,
-        hapticFeedback = hapticFeedback,
-    )
+    val dragSelectModifier =
+        modifier.gridDragSelect(
+            items = items,
+            state = state,
+            enableAutoScroll = userScrollEnabled && enableAutoScroll,
+            autoScrollThreshold = autoScrollThreshold,
+            enableHaptics = enableHaptics,
+            hapticFeedback = hapticFeedback,
+        )
 
     LazyHorizontalGrid(
         rows = rows,
@@ -106,11 +107,12 @@ public fun <Item> LazyDragSelectHorizontalGrid(
         flingBehavior = flingBehavior,
         userScrollEnabled = userScrollEnabled,
         content = {
-            val scope = DefaultLazyDragSelectGridScope(
-                gridScope = this,
-                items = items,
-                stateProvider = { state },
-            )
+            val scope =
+                DefaultLazyDragSelectGridScope(
+                    gridScope = this,
+                    items = items,
+                    stateProvider = { state },
+                )
 
             content(scope)
         },

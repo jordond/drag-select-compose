@@ -11,7 +11,6 @@ import androidx.compose.ui.unit.dp
  * Default values for [Modifier.gridDragSelect].
  */
 public object GridDragSelectDefaults {
-
     /**
      * Default value for [HapticFeedback].
      */

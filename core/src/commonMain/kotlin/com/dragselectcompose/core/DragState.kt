@@ -16,26 +16,27 @@ public class DragState(
     internal val initial: Int,
     internal val current: Int,
 ) {
-
     internal val isDragging: Boolean
-        get() = initial != None && current != None
+        get() = initial != NONE && current != NONE
 
-    internal fun copy(initial: Int = this.initial, current: Int = this.current): DragState {
-        return DragState(initial = initial, current = current)
-    }
+    internal fun copy(
+        initial: Int = this.initial,
+        current: Int = this.current,
+    ): DragState = DragState(initial = initial, current = current)
 
     internal companion object {
-
-        internal const val None = -1
+        internal const val NONE = -1
 
         internal fun create(
-            initial: Int = None,
-            current: Int = None,
+            initial: Int = NONE,
+            current: Int = NONE,
         ): DragState = DragState(initial, current)
 
-        internal val Saver = Saver<DragState, Pair<Int, Int>>(
-            save = { it.initial to it.current },
-            restore = { (initial, current) -> DragState(initial = initial, current = current) },
-        )
+        @Suppress("ktlint:standard:property-naming")
+        internal val Saver =
+            Saver<DragState, Pair<Int, Int>>(
+                save = { it.initial to it.current },
+                restore = { (initial, current) -> DragState(initial = initial, current = current) },
+            )
     }
 }

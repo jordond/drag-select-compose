@@ -32,17 +32,19 @@ import com.dragselectcompose.core.rememberDragSelectState
 fun App() {
     val allItems by remember { mutableStateOf(PhotoItem.createList(100)) }
     var selectedCategory by remember { mutableStateOf<PhotoCategory?>(null) }
-    val dragSelectState = rememberDragSelectState<PhotoItem>(
-        compareSelector = { it.id },
-    )
+    val dragSelectState =
+        rememberDragSelectState<PhotoItem>(
+            compareSelector = { it.id },
+        )
 
-    val filteredItems = remember(allItems, selectedCategory) {
-        if (selectedCategory == null) {
-            allItems
-        } else {
-            allItems.filter { it.category == selectedCategory }
+    val filteredItems =
+        remember(allItems, selectedCategory) {
+            if (selectedCategory == null) {
+                allItems
+            } else {
+                allItems.filter { it.category == selectedCategory }
+            }
         }
-    }
 
     LaunchedEffect(filteredItems) {
         dragSelectState.reconcile(filteredItems)
@@ -83,17 +85,18 @@ fun App() {
                                 contentDescription = null,
                             )
                         }
-                    }
+                    },
                 )
-            }
+            },
         ) { padding ->
             Column(modifier = Modifier.padding(padding)) {
                 Row(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .horizontalScroll(rememberScrollState())
-                        .padding(horizontal = 16.dp, vertical = 8.dp),
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .horizontalScroll(rememberScrollState())
+                            .padding(horizontal = 16.dp, vertical = 8.dp),
                 ) {
                     FilterChip(
                         selected = selectedCategory == null,

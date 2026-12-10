@@ -1,0 +1,9 @@
+# Module core
+
+State and gesture handling for Google Photos style drag-to-select in a lazy grid.
+
+- `DragSelectState` and `rememberDragSelectState` hold the selected items and selection mode.
+- `Modifier.gridDragSelect` adds the long press and drag gesture, including auto-scrolling near the grid edges.
+- `GridDragSelectDefaults` provides the default haptics and auto-scroll threshold.
+
+Use this module directly when you want to wire the modifier into your own `LazyGrid`.

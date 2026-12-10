@@ -22,8 +22,9 @@ public fun <Item> Modifier.dragSelectToggleableItem(
     item: Item,
     semanticsLabel: String = DEFAULT_LABEL,
     interactionSource: MutableInteractionSource? = null,
-): Modifier = then(
-    Modifier
-        .dragSelectSemantics(state, item, semanticsLabel)
-        .dragSelectToggleable(state, item, interactionSource)
-)
+): Modifier =
+    then(
+        Modifier
+            .dragSelectSemantics(state, item, semanticsLabel)
+            .dragSelectToggleable(state, item, interactionSource),
+    )

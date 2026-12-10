@@ -1,6 +1,7 @@
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
+    id("dragselect.spotless")
     alias(libs.plugins.multiplatform)
     kotlin("native.cocoapods")
     alias(libs.plugins.android.library)
@@ -12,9 +13,24 @@ kotlin {
     applyDefaultHierarchyTemplate()
 
     android {
-        compileSdk { version = release(libs.versions.sdk.compile.get().toInt()) { minorApiLevel = 1 } }
+        compileSdk {
+            version =
+                release(
+                    libs.versions.sdk.compile
+                        .get()
+                        .toInt(),
+                ) {
+                    minorApiLevel =
+                        libs.versions.sdk.minor.api
+                            .get()
+                            .toInt()
+                }
+        }
         namespace = "com.dragselectcompose.demo"
-        minSdk = libs.versions.sdk.min.get().toInt()
+        minSdk =
+            libs.versions.sdk.min
+                .get()
+                .toInt()
 
         compilerOptions {
             jvmTarget.set(JvmTarget.JVM_11)

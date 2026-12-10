@@ -1,4 +1,5 @@
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+import org.jetbrains.kotlin.gradle.dsl.abi.ExperimentalAbiValidation
 
 plugins {
     id("org.jetbrains.kotlin.multiplatform")
@@ -7,21 +8,53 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose")
     id("org.jetbrains.dokka")
     id("com.vanniktech.maven.publish")
+    id("dragselect.spotless")
 }
 
 val libs: VersionCatalog = the<VersionCatalogsExtension>().named("libs")
 
+@OptIn(ExperimentalAbiValidation::class)
 kotlin {
     applyDefaultHierarchyTemplate()
     explicitApi()
 
-    android {
-        compileSdk {
-            version = release(libs.findVersion("sdk-compile").get().requiredVersion.toInt()) {
-                minorApiLevel = 1
+    abiValidation {
+        filters {
+            exclude {
+                annotatedWith.add("com.dragselectcompose.core.InternalDragSelectApi")
+                byNames.add("**.ComposableSingletons.**")
             }
         }
-        minSdk = libs.findVersion("sdk-min").get().requiredVersion.toInt()
+    }
+
+    compilerOptions {
+        optIn.add("com.dragselectcompose.core.InternalDragSelectApi")
+    }
+
+    android {
+        compileSdk {
+            version =
+                release(
+                    libs
+                        .findVersion("sdk-compile")
+                        .get()
+                        .requiredVersion
+                        .toInt(),
+                ) {
+                    minorApiLevel =
+                        libs
+                            .findVersion("sdk-minor-api")
+                            .get()
+                            .requiredVersion
+                            .toInt()
+                }
+        }
+        minSdk =
+            libs
+                .findVersion("sdk-min")
+                .get()
+                .requiredVersion
+                .toInt()
 
         compilerOptions {
             jvmTarget.set(JvmTarget.JVM_11)
@@ -42,14 +75,8 @@ kotlin {
         browser()
     }
 
-    listOf(
-        iosArm64(),
-        iosSimulatorArm64(),
-    ).forEach { target ->
-        target.binaries.framework {
-            baseName = project.name
-        }
-    }
+    iosArm64()
+    iosSimulatorArm64()
 
     sourceSets {
         commonMain.dependencies {
@@ -62,4 +89,10 @@ kotlin {
 // The libraries have no Compose UI tests and no js/wasmJs executable, which this check (CMP-4906) requires.
 tasks.matching { it.name.startsWith("checkComposeUiTestConfigurationFor") }.configureEach {
     enabled = false
+}
+
+dokka {
+    dokkaSourceSets.configureEach {
+        includes.from("Module.md")
+    }
 }
