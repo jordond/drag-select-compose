@@ -20,7 +20,7 @@ import kotlin.test.assertFailsWith
  */
 @OptIn(ExperimentalTestApi::class)
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [36])
+@Config(sdk = [34])
 class AndroidDragSelectStateRestorationTest {
     private data class Photo(
         val id: Int,
