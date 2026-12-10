@@ -87,6 +87,19 @@ internal class DefaultLazyDragSelectGridScope<Item>(
     private val items: List<Item>,
     private val stateProvider: () -> DragSelectState<Item>,
 ) : LazyDragSelectGridScope<Item> {
+    private var nextLazyIndex = 0
+    private val segments = mutableListOf<DragSelectSegment>()
+
+    /**
+     * The runs of grid items that were added from [items], in the order they were added.
+     */
+    fun segments(): List<DragSelectSegment> = segments.toList()
+
+    private fun recordItems() {
+        segments += DragSelectSegment(lazyStart = nextLazyIndex, count = items.size)
+        nextLazyIndex += items.size
+    }
+
     /**
      * Adds a single item to the scope.
      *
@@ -99,6 +112,7 @@ internal class DefaultLazyDragSelectGridScope<Item>(
         contentType: Any?,
         content: @Composable (LazyDragSelectGridItemScope<Item>.() -> Unit),
     ) {
+        nextLazyIndex += 1
         gridScope.item(key, span, contentType) {
             val scope =
                 LazyDragSelectGridItemScope(
@@ -122,6 +136,7 @@ internal class DefaultLazyDragSelectGridScope<Item>(
         itemContent: @Composable (LazyDragSelectGridItemScope<Item>.(item: Item) -> Unit),
     ) {
         val items = this.items
+        recordItems()
         gridScope.items(
             count = items.size,
             key = if (key != null) { index -> key(items[index]) } else null,
@@ -149,6 +164,7 @@ internal class DefaultLazyDragSelectGridScope<Item>(
         itemContent: @Composable LazyDragSelectGridItemScope<Item>.(index: Int, item: Item) -> Unit,
     ) {
         val items = this.items
+        recordItems()
         gridScope.itemsIndexed(
             items = items,
             key = key,

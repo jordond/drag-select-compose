@@ -8,11 +8,12 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyHorizontalGrid
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedback
 import androidx.compose.ui.unit.dp
 import com.dragselectcompose.core.DragSelectState
-import com.dragselectcompose.core.gridDragSelect
+import com.dragselectcompose.core.gridDragSelectInternal
 import com.dragselectcompose.core.rememberDragSelectState
 
 /**
@@ -86,14 +87,16 @@ public fun <Item> LazyDragSelectHorizontalGrid(
     hapticFeedback: HapticFeedback? = null,
     content: LazyDragSelectGridScope<Item>.() -> Unit,
 ) {
+    val indexMap = remember { DragSelectIndexMap() }
     val dragSelectModifier =
-        modifier.gridDragSelect(
+        modifier.gridDragSelectInternal(
             items = items,
             state = state,
             enableAutoScroll = userScrollEnabled && enableAutoScroll,
             autoScrollThreshold = autoScrollThreshold,
             enableHaptics = enableHaptics,
             hapticFeedback = hapticFeedback,
+            itemIndexForLazyIndex = indexMap::itemIndexOf,
             contentPadding = contentPadding,
         )
 
@@ -116,6 +119,7 @@ public fun <Item> LazyDragSelectHorizontalGrid(
                 )
 
             content(scope)
+            indexMap.update(scope.segments())
         },
     )
 }
