@@ -93,6 +93,7 @@ public fun <Item> LazyDragSelectVerticalGrid(
             autoScrollThreshold = autoScrollThreshold,
             enableHaptics = enableHaptics,
             hapticFeedback = hapticFeedback,
+            contentPadding = contentPadding,
         )
 
     LazyVerticalGrid(

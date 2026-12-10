@@ -40,8 +40,10 @@ public final class com/dragselectcompose/core/GridDragSelectDefaults {
 }
 
 public final class com/dragselectcompose/core/GridDragSelectKt {
-	public static final fun gridDragSelect (Landroidx/compose/ui/Modifier;Ljava/util/List;Lcom/dragselectcompose/core/DragSelectState;ZLjava/lang/Float;ZLandroidx/compose/ui/hapticfeedback/HapticFeedback;)Landroidx/compose/ui/Modifier;
+	public static final synthetic fun gridDragSelect (Landroidx/compose/ui/Modifier;Ljava/util/List;Lcom/dragselectcompose/core/DragSelectState;ZLjava/lang/Float;ZLandroidx/compose/ui/hapticfeedback/HapticFeedback;)Landroidx/compose/ui/Modifier;
+	public static final fun gridDragSelect (Landroidx/compose/ui/Modifier;Ljava/util/List;Lcom/dragselectcompose/core/DragSelectState;ZLjava/lang/Float;ZLandroidx/compose/ui/hapticfeedback/HapticFeedback;Landroidx/compose/foundation/layout/PaddingValues;)Landroidx/compose/ui/Modifier;
 	public static synthetic fun gridDragSelect$default (Landroidx/compose/ui/Modifier;Ljava/util/List;Lcom/dragselectcompose/core/DragSelectState;ZLjava/lang/Float;ZLandroidx/compose/ui/hapticfeedback/HapticFeedback;ILjava/lang/Object;)Landroidx/compose/ui/Modifier;
+	public static synthetic fun gridDragSelect$default (Landroidx/compose/ui/Modifier;Ljava/util/List;Lcom/dragselectcompose/core/DragSelectState;ZLjava/lang/Float;ZLandroidx/compose/ui/hapticfeedback/HapticFeedback;Landroidx/compose/foundation/layout/PaddingValues;ILjava/lang/Object;)Landroidx/compose/ui/Modifier;
 }
 
 public abstract interface annotation class com/dragselectcompose/core/InternalDragSelectApi : java/lang/annotation/Annotation {
