@@ -20,7 +20,7 @@ coroutines = "1.11.0"
 kotest = "6.2.7"
 turbine = "1.2.1"
 robolectric = "4.18.1"
-androidx-compose-ui-test = "1.13.0"
+androidx-compose-ui-test = "1.13.1"
 spotless = "8.11.0"
 ktlint = "1.8.0"
 
