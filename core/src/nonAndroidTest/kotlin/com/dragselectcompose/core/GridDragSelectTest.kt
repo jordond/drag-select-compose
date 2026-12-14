@@ -6,11 +6,13 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyHorizontalGrid
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -112,6 +114,44 @@ class GridDragSelectTest {
     }
 
     private fun ComposeUiTest.bounds(index: Int): Rect = onNodeWithTag("item-$index").fetchSemanticsNode().boundsInRoot
+
+    private fun ComposeUiTest.setGridWithHeader(
+        footer: Boolean = false,
+        items: List<Int> = this@GridDragSelectTest.items,
+        onState: (DragSelectState<Int>) -> Unit,
+    ) {
+        setContent {
+            val state = rememberDragSelectState<Int>()
+            onState(state)
+            LazyVerticalGrid(
+                columns = GridCells.Fixed(3),
+                state = state.gridState,
+                modifier =
+                    Modifier
+                        .size(150.dp, 300.dp)
+                        .testTag("grid")
+                        .gridDragSelect(
+                            items = items,
+                            state = state,
+                            key = { it },
+                            enableAutoScroll = false,
+                            enableHaptics = false,
+                        ),
+            ) {
+                item(key = "header", span = { GridItemSpan(maxLineSpan) }) {
+                    Box(Modifier.size(150.dp, 50.dp).testTag("header"))
+                }
+                items(items, key = { it }) { item ->
+                    Box(Modifier.size(50.dp).background(Color.Gray).testTag("item-$item"))
+                }
+                if (footer) {
+                    item(key = "footer", span = { GridItemSpan(maxLineSpan) }) {
+                        Box(Modifier.size(150.dp, 20.dp).testTag("footer"))
+                    }
+                }
+            }
+        }
+    }
 
     private fun ComposeUiTest.center(index: Int): Offset =
         onNodeWithTag("item-$index").fetchSemanticsNode().boundsInRoot.center
@@ -507,6 +547,115 @@ class GridDragSelectTest {
             // Bottom right corner of item 4, which would hit item 5 or item 8 if either padding were ignored.
             val grid = onNodeWithTag("grid")
             grid.longPress(this, Offset(bounds(4).right - 3f, bounds(4).bottom - 3f))
+            grid.performTouchInput { up() }
+
+            state.selected shouldBe listOf(4)
+        }
+
+    @Test
+    fun longPressWithHeaderSelectsPressedItem() =
+        runComposeUiTest {
+            lateinit var state: DragSelectState<Int>
+            setGridWithHeader { state = it }
+
+            onNodeWithTag("grid").longPress(this, center(4))
+            onNodeWithTag("grid").performTouchInput { up() }
+
+            state.selected shouldBe listOf(4)
+        }
+
+    @Test
+    fun dragWithHeaderSelectsRange() =
+        runComposeUiTest {
+            lateinit var state: DragSelectState<Int>
+            setGridWithHeader { state = it }
+
+            val grid = onNodeWithTag("grid")
+            grid.longPress(this, center(1))
+            grid.performTouchInput { moveTo(center(7)) }
+            waitForIdle()
+
+            state.selected.toSet() shouldBe (1..7).toSet()
+            state.dragState shouldBe DragState(initial = 1, current = 7)
+            grid.performTouchInput { up() }
+        }
+
+    @Test
+    fun longPressOnHeaderDoesNotSelect() =
+        runComposeUiTest {
+            lateinit var state: DragSelectState<Int>
+            setGridWithHeader { state = it }
+
+            val header = onNodeWithTag("header").fetchSemanticsNode().boundsInRoot.center
+            val grid = onNodeWithTag("grid")
+            grid.longPress(this, header)
+            waitForIdle()
+
+            state.selected shouldBe emptyList()
+            state.dragState.isDragging shouldBe false
+            grid.performTouchInput { up() }
+        }
+
+    @Test
+    fun dragOntoHeaderKeepsSelection() =
+        runComposeUiTest {
+            lateinit var state: DragSelectState<Int>
+            setGridWithHeader { state = it }
+
+            val header = onNodeWithTag("header").fetchSemanticsNode().boundsInRoot.center
+            val grid = onNodeWithTag("grid")
+            grid.longPress(this, center(4))
+            grid.performTouchInput { moveTo(center(1)) }
+            grid.performTouchInput { moveTo(header) }
+            waitForIdle()
+
+            state.selected.toSet() shouldBe (1..4).toSet()
+            grid.performTouchInput { up() }
+        }
+
+    @Test
+    fun dragPastLastItemWithFooterSelectsThroughLast() =
+        runComposeUiTest {
+            lateinit var state: DragSelectState<Int>
+            setGridWithHeader(footer = true) { state = it }
+
+            val footer = onNodeWithTag("footer").fetchSemanticsNode().boundsInRoot
+            val grid = onNodeWithTag("grid")
+            grid.longPress(this, center(9))
+            grid.performTouchInput { moveTo(Offset(footer.center.x, footer.bottom + 10f)) }
+            waitForIdle()
+
+            state.selected.toSet() shouldBe (9..11).toSet()
+            grid.performTouchInput { up() }
+        }
+
+    @Test
+    fun dragOntoFooterSelectsThroughLast() =
+        runComposeUiTest {
+            lateinit var state: DragSelectState<Int>
+            setGridWithHeader(footer = true) { state = it }
+
+            val grid = onNodeWithTag("grid")
+            grid.longPress(this, center(9))
+            grid.performTouchInput { moveTo(onNodeWithTag("footer").fetchSemanticsNode().boundsInRoot.center) }
+            waitForIdle()
+
+            state.selected.toSet() shouldBe (9..11).toSet()
+            grid.performTouchInput { up() }
+        }
+
+    @Test
+    fun longPressAfterInPlaceListChangeSelectsPressedItem() =
+        runComposeUiTest {
+            lateinit var state: DragSelectState<Int>
+            val stateItems = mutableStateListOf<Int>().apply { addAll(items) }
+            setGridWithHeader(items = stateItems) { state = it }
+
+            runOnIdle { stateItems.add(0, 100) }
+            waitForIdle()
+
+            val grid = onNodeWithTag("grid")
+            grid.longPress(this, center(4))
             grid.performTouchInput { up() }
 
             state.selected shouldBe listOf(4)
