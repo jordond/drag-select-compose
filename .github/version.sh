@@ -25,11 +25,11 @@ if [ -z "$NEW_VERSION" ]; then
 fi
 
 # Update Kotlin badge in README.md
-LIBS_KOTLIN_VERSION=$(grep "kotlin = " "$VERSION_FILE" | cut -d= -f2 | tr -d ' "')
+LIBS_KOTLIN_VERSION=$(grep "^kotlin = " "$VERSION_FILE" | cut -d= -f2 | tr -d ' "')
 echo "Updating Kotlin version: '$LIBS_KOTLIN_VERSION'"
 sed -i '' -E "s/kotlin-v$SEMVER_REG/kotlin-v$LIBS_KOTLIN_VERSION/" "$README_FILE"
 
 # Update Compose Multiplatform badge in README.md
-LIBS_COMPOSE_VERSION=$(grep "compose-plugin = " "$VERSION_FILE" | cut -d= -f2 | tr -d ' "')
+LIBS_COMPOSE_VERSION=$(grep "^compose-plugin = " "$VERSION_FILE" | cut -d= -f2 | tr -d ' "')
 echo "Updating Compose version: '$LIBS_COMPOSE_VERSION'"
 sed -i '' -E "s/Compose%20Multiplatform-v$SEMVER_REG/Compose%20Multiplatform-v$LIBS_COMPOSE_VERSION/" "$README_FILE"
