@@ -14,6 +14,7 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.Dp
 import com.dragselectcompose.grid.LazyDragSelectGridItemScope
+import com.dragselectcompose.grid.LazyDragSelectListItemScope
 
 /**
  * Indicator icon for the selected state.
@@ -84,6 +85,67 @@ public fun LazyDragSelectGridItemScope<*>.IndicatorIcon(
     border: Dp?,
     shape: Shape?,
     modifier: Modifier = Modifier,
+) {
+    IndicatorIconContent(icon, tint, contentDescription, padding, backgroundColor, border, shape, modifier)
+}
+
+/**
+ * Indicator icon for the selected state of a list item.
+ *
+ * @param[modifier] Modifier to be applied to the icon.
+ * @param[options] Options to customize the icon.
+ */
+@Composable
+public fun LazyDragSelectListItemScope<*>.SelectedIcon(
+    modifier: Modifier = Modifier,
+    options: IndicatorIconOptions = IndicatorIconDefaults.selectedIconOptions(),
+): Unit = IndicatorIcon(options, modifier)
+
+/**
+ * Indicator icon for the unselected state of a list item.
+ *
+ * @param[modifier] Modifier to be applied to the icon.
+ * @param[options] Options to customize the icon.
+ */
+@Composable
+public fun LazyDragSelectListItemScope<*>.UnselectedIcon(
+    modifier: Modifier = Modifier,
+    options: IndicatorIconOptions = IndicatorIconDefaults.unselectedIconOptions(),
+): Unit = IndicatorIcon(options, modifier)
+
+/**
+ * Indicator overlay to display the selected or unselected state of a list item.
+ *
+ * @param[modifier] Modifier to be applied to the icon.
+ * @param[options] Options to customize the icon.
+ */
+@Composable
+public fun LazyDragSelectListItemScope<*>.IndicatorIcon(
+    options: IndicatorIconOptions,
+    modifier: Modifier = Modifier,
+) {
+    IndicatorIconContent(
+        icon = options.icon,
+        tint = options.tint,
+        contentDescription = options.contentDescription,
+        padding = options.padding,
+        backgroundColor = options.backgroundColor,
+        border = options.border,
+        shape = options.shape,
+        modifier = modifier,
+    )
+}
+
+@Composable
+private fun IndicatorIconContent(
+    icon: ImageVector,
+    tint: Color,
+    contentDescription: String?,
+    padding: Dp,
+    backgroundColor: Color?,
+    border: Dp?,
+    shape: Shape?,
+    modifier: Modifier,
 ) {
     Icon(
         imageVector = icon,

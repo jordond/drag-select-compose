@@ -8,7 +8,9 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.unit.dp
 
 /**
- * Default values for [Modifier.gridDragSelect].
+ * Default values for [Modifier.gridDragSelect] and [Modifier.listDragSelect].
+ *
+ * Both modifiers share the same haptics and auto-scroll threshold.
  */
 public object GridDragSelectDefaults {
     /**

@@ -28,6 +28,7 @@ multi-selection in your Compose apps.
 - [Migrating](#migrating)
 - [Usage](#usage)
     - [Surviving configuration changes](#surviving-configuration-changes)
+- [Lazy lists](#lazy-lists)
 - [Extensions](#extensions)
 - [Grid Wrapper](#wrapper)
 - [Demo](#demo)
@@ -226,7 +227,7 @@ fun MyGrid(models: List<Model>) {
     val dragSelectState = rememberDragSelectState<Model>()
     LazyVerticalGrid(
         columns = GridCells.Adaptive(minSize = 128.dp),
-        state = dragSelectState.lazyGridState,
+        state = dragSelectState.gridState,
         verticalArrangement = Arrangement.spacedBy(3.dp),
         horizontalArrangement = Arrangement.spacedBy(3.dp),
         modifier = Modifier.gridDragSelect(
@@ -292,6 +293,49 @@ On Android the saved values must fit in a `Bundle`, such as primitives, Strings,
 items are loaded to swap the restored placeholders for the real items.
 
 The `persistSelectionMode` parameter is not saved. It is read from the parameter again after a restore.
+
+## Lazy lists
+
+`Modifier.listDragSelect` adds the same drag-to-select gesture to a `LazyColumn` or `LazyRow`. Pass
+the `LazyListState` of the list to both the list and the modifier:
+
+```kotlin
+@Composable
+fun MyList(models: List<Model>) {
+    val dragSelectState = rememberDragSelectState<Model>()
+    val listState = rememberLazyListState()
+
+    LazyColumn(
+        state = listState,
+        modifier = Modifier.listDragSelect(
+            items = models,
+            state = dragSelectState,
+            listState = listState,
+        ),
+    ) {
+        items(models, key = { it.id }) { model ->
+            // Your Composable for your item
+        }
+    }
+}
+```
+
+The `DragSelectState.gridState` is not used for lists. The index of each list entry must match the
+index of its item in `items`, so avoid extra `item {}` entries or sticky headers.
+
+The `:grid` artifact also has `LazyDragSelectColumn` and `LazyDragSelectRow` wrappers, which work
+like the [grid wrappers](#wrapper). Their `SelectableItem` does not force an aspect ratio, since
+list rows are rarely square.
+
+```kotlin
+LazyDragSelectColumn(items = models, state = dragSelectState) {
+    items(key = { it.id }) { model ->
+        SelectableItem(item = model) {
+            // Your Composable for your item
+        }
+    }
+}
+```
 
 ## Extensions
 
