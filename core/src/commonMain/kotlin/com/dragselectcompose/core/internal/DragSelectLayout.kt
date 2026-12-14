@@ -16,10 +16,12 @@ import kotlin.math.floor
  * The bounds of a visible item, split into main axis and cross axis.
  *
  * Main axis values are relative to the start of the content, after the before content padding, in the scrolling
- * direction. Cross axis values are relative to the start of the content on the other axis.
+ * direction. Cross axis values are relative to the start of the content on the other axis. The [key] is the key the
+ * item was given in the lazy layout.
  */
 internal class DragSelectItemBounds(
     val index: Int,
+    val key: Any = index,
     val mainStart: Int,
     val mainSize: Int,
     val crossStart: Int = 0,
@@ -106,27 +108,42 @@ internal fun DragSelectLayout.toContentPosition(pointer: Offset): ContentPositio
 }
 
 /**
- * Finds the index of the visible item under the [pointer], or null if there is none.
+ * Finds the visible item under the [pointer], or null if there is none.
  */
-internal fun DragSelectLayout.itemIndexAt(pointer: Offset): Int? {
+internal fun DragSelectLayout.itemAt(pointer: Offset): DragSelectItemBounds? {
     val position = toContentPosition(pointer)
     val main = floor(position.main).toInt()
     val cross = floor(position.cross).toInt()
-    return visibleItems.firstOrNull { it.contains(main, cross) }?.index
+    return visibleItems.firstOrNull { it.contains(main, cross) }
 }
 
 /**
- * Finds the index of the visible item under the [pointer].
- *
- * When no item is hit, it returns the index of the last item if that item is visible and the pointer is past its
- * start on the main axis. Otherwise it returns null.
+ * Finds the position in the items list of the visible item under the [pointer], using [resolveIndex] to map the hit
+ * item. Returns null if no item is hit or [resolveIndex] returns null.
  */
-internal fun DragSelectLayout.itemIndexOrLastAt(pointer: Offset): Int? {
-    itemIndexAt(pointer)?.let { return it }
+internal fun DragSelectLayout.itemIndexAt(
+    pointer: Offset,
+    resolveIndex: (DragSelectItemBounds) -> Int? = { it.index },
+): Int? = itemAt(pointer)?.let(resolveIndex)
 
-    val lastIndex = totalItemsCount - 1
-    val lastItem = visibleItems.lastOrNull()?.takeIf { it.index == lastIndex } ?: return null
-    return if (toContentPosition(pointer).main > lastItem.mainStart) lastIndex else null
+/**
+ * Finds the position in the items list of the visible item under the [pointer], using [resolveIndex] to map the hit
+ * item.
+ *
+ * When no selectable item is hit, it returns [lastItemIndex] if the last item of the layout is visible and the pointer
+ * is past its start on the main axis, which covers dragging past the end or onto a trailing item like a footer.
+ * Otherwise it returns null.
+ */
+internal fun DragSelectLayout.itemIndexOrLastAt(
+    pointer: Offset,
+    lastItemIndex: Int = totalItemsCount - 1,
+    resolveIndex: (DragSelectItemBounds) -> Int? = { it.index },
+): Int? {
+    if (lastItemIndex < 0) return null
+    itemIndexAt(pointer, resolveIndex)?.let { return it }
+
+    val lastItem = visibleItems.lastOrNull()?.takeIf { it.index == totalItemsCount - 1 } ?: return null
+    return if (toContentPosition(pointer).main > lastItem.mainStart) lastItemIndex else null
 }
 
 /**
@@ -215,6 +232,7 @@ private class GridDragSelectLayout(
             if (isVertical) {
                 DragSelectItemBounds(
                     index = info.index,
+                    key = info.key,
                     mainStart = info.offset.y,
                     mainSize = info.size.height,
                     crossStart = info.offset.x,
@@ -223,6 +241,7 @@ private class GridDragSelectLayout(
             } else {
                 DragSelectItemBounds(
                     index = info.index,
+                    key = info.key,
                     mainStart = info.offset.x,
                     mainSize = info.size.width,
                     crossStart = info.offset.y,
@@ -255,7 +274,7 @@ private class ListDragSelectLayout(
     override val visibleItems: List<DragSelectItemBounds> by lazy {
         // List items span the whole cross axis, so only the main axis is checked.
         layoutInfo.visibleItemsInfo.map { info ->
-            DragSelectItemBounds(index = info.index, mainStart = info.offset, mainSize = info.size)
+            DragSelectItemBounds(index = info.index, key = info.key, mainStart = info.offset, mainSize = info.size)
         }
     }
 

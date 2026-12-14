@@ -24,7 +24,9 @@ import kotlinx.coroutines.isActive
 /**
  * Adds the long press and drag gesture that selects [items] in any lazy layout described by [layout].
  *
- * The [contentPadding] is passed to [layout] for the cross axis start padding. The [layout] provider is called on every gesture event, so it always sees the current layout info.
+ * The [contentPadding] is passed to [layout] for the cross axis start padding. The [layout] provider is called on
+ * every gesture event, so it always sees the current layout info. [resolveIndex] maps a hit item to its position in
+ * [items], or returns null if the item is not selectable.
  */
 internal fun <Item> Modifier.lazyDragSelect(
     items: List<Item>,
@@ -35,6 +37,7 @@ internal fun <Item> Modifier.lazyDragSelect(
     autoScrollThreshold: Float?,
     enableHaptics: Boolean,
     hapticFeedback: HapticFeedback?,
+    resolveIndex: (DragSelectItemBounds) -> Int? = { it.index },
 ): Modifier =
     composed {
         val scrollThreshold: Float = autoScrollThreshold ?: GridDragSelectDefaults.autoScrollThreshold
@@ -62,11 +65,12 @@ internal fun <Item> Modifier.lazyDragSelect(
             }
 
         val currentItems by rememberUpdatedState(items)
+        val currentResolveIndex by rememberUpdatedState(resolveIndex)
 
         pointerInput(Unit) {
             detectDragGesturesAfterLongPress(
                 onDragStart = { offset ->
-                    currentLayout().itemIndexAt(offset)?.let { startIndex ->
+                    currentLayout().itemIndexAt(offset, currentResolveIndex)?.let { startIndex ->
                         val item = currentItems.getOrNull(startIndex)
                         if (item != null && state.selected.contains(item).not()) {
                             haptics?.performHapticFeedback(HapticFeedbackType.LongPress)
@@ -82,7 +86,11 @@ internal fun <Item> Modifier.lazyDragSelect(
                         autoScrollSpeed.value = lazyLayout.scrollSpeed(change.position, scrollThreshold)
 
                         val itemPosition =
-                            lazyLayout.itemIndexOrLastAt(change.position)
+                            lazyLayout.itemIndexOrLastAt(
+                                pointer = change.position,
+                                lastItemIndex = currentItems.lastIndex,
+                                resolveIndex = currentResolveIndex,
+                            )
                                 ?: return@whenDragging
 
                         val newSelection =
