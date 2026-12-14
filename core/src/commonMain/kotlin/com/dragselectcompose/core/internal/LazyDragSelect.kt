@@ -131,8 +131,11 @@ internal fun <Item> Modifier.lazyDragSelect(
  * button other than the primary one are left untouched. A shift press on an item in selection mode is handled here
  * until release, however long it is held, and [DragSelectState.shiftClickInProgress] keeps the long-press drag from
  * starting meanwhile. A shift long-press therefore behaves like a shift click, even on an item that is already
- * selected. The range is only selected when the pointer is released within touch slop of where it went down, and
- * not when the gesture is cancelled.
+ * selected. The range is not selected if any pointer moves further than touch slop from where the first pointer
+ * went down at any point before release, or if the gesture is cancelled.
+ *
+ * The clicked item is captured on press and looked up again in the current items on release, so a list that changes
+ * while the click is held still ranges to the clicked item. If the item is gone by then, nothing is selected.
  *
  * @param[state] The [DragSelectState] to update.
  * @param[indexAt] Returns the position in the items list of the selectable item under a pointer, or `null`.
@@ -149,7 +152,7 @@ private suspend fun <Item> PointerInputScope.detectShiftClick(
         if (!event.keyboardModifiers.isShiftPressed || !state.inSelectionMode) return@awaitEachGesture
         if (down.type == PointerType.Mouse && !event.buttons.isPrimaryPressed) return@awaitEachGesture
 
-        val index = indexAt(down.position) ?: return@awaitEachGesture
+        val target = indexAt(down.position)?.let { items().getOrNull(it) } ?: return@awaitEachGesture
         down.consume()
         state.shiftClickInProgress = true
 
@@ -169,7 +172,10 @@ private suspend fun <Item> PointerInputScope.detectShiftClick(
             } while (next.changes.any { it.pressed })
 
             if (isClick) {
-                state.selectRange(items(), index)
+                val currentItems = items()
+                val targetKey = state.compareSelector(target)
+                val index = currentItems.indexOfFirst { state.compareSelector(it) == targetKey }
+                if (index >= 0) state.selectRange(currentItems, index)
             }
         } finally {
             state.shiftClickInProgress = false

@@ -38,102 +38,6 @@ import kotlin.test.Test
 
 @OptIn(ExperimentalTestApi::class)
 class ListDragSelectTest {
-    private fun ComposeUiTest.setColumn(
-        items: List<Int> = (0 until 12).toList(),
-        enableAutoScroll: Boolean = false,
-        contentPadding: PaddingValues = PaddingValues(0.dp),
-        reverseLayout: Boolean = false,
-        onState: (DragSelectState<Int>, LazyListState) -> Unit,
-    ) {
-        setContent {
-            val state = rememberDragSelectState<Int>()
-            val listState = rememberLazyListState()
-            onState(state, listState)
-            LazyColumn(
-                state = listState,
-                contentPadding = contentPadding,
-                reverseLayout = reverseLayout,
-                modifier =
-                    Modifier
-                        .size(150.dp, 200.dp)
-                        .testTag("list")
-                        .listDragSelect(
-                            items = items,
-                            state = state,
-                            listState = listState,
-                            enableAutoScroll = enableAutoScroll,
-                            enableHaptics = false,
-                        ),
-            ) {
-                items(items) { item ->
-                    Box(
-                        Modifier
-                            .fillMaxWidth()
-                            .height(50.dp)
-                            .background(Color.Gray)
-                            .testTag("item-$item"),
-                    )
-                }
-            }
-        }
-    }
-
-    private fun ComposeUiTest.setRow(
-        items: List<Int> = (0 until 12).toList(),
-        enableAutoScroll: Boolean = false,
-        layoutDirection: LayoutDirection = LayoutDirection.Ltr,
-        contentPadding: PaddingValues = PaddingValues(0.dp),
-        reverseLayout: Boolean = false,
-        onState: (DragSelectState<Int>, LazyListState) -> Unit,
-    ) {
-        setContent {
-            CompositionLocalProvider(LocalLayoutDirection provides layoutDirection) {
-                val state = rememberDragSelectState<Int>()
-                val listState = rememberLazyListState()
-                onState(state, listState)
-                LazyRow(
-                    state = listState,
-                    contentPadding = contentPadding,
-                    reverseLayout = reverseLayout,
-                    modifier =
-                        Modifier
-                            .size(200.dp, 150.dp)
-                            .testTag("list")
-                            .listDragSelect(
-                                items = items,
-                                state = state,
-                                listState = listState,
-                                enableAutoScroll = enableAutoScroll,
-                                enableHaptics = false,
-                            ),
-                ) {
-                    items(items) { item ->
-                        Box(
-                            Modifier
-                                .fillMaxHeight()
-                                .width(50.dp)
-                                .background(Color.Gray)
-                                .testTag("item-$item"),
-                        )
-                    }
-                }
-            }
-        }
-    }
-
-    private fun ComposeUiTest.center(index: Int): Offset =
-        onNodeWithTag("item-$index").fetchSemanticsNode().boundsInRoot.center
-
-    private fun SemanticsNodeInteraction.longPress(
-        test: ComposeUiTest,
-        at: Offset,
-    ) {
-        performTouchInput { down(at) }
-        test.mainClock.advanceTimeBy(1_000)
-        // The first move after the long press only arms the drag; nudge inside the same item.
-        performTouchInput { moveTo(at + Offset(1f, 1f)) }
-    }
-
     @Test
     fun longPressSelectsItem() =
         runComposeUiTest {
@@ -511,26 +415,5 @@ class ListDragSelectTest {
 
             listState.firstVisibleItemIndex shouldBeGreaterThan 0
             list.performTouchInput { up() }
-        }
-
-    @Test
-    fun shiftClickSelectsRangeInColumn() =
-        runComposeUiTest {
-            lateinit var state: DragSelectState<Int>
-            setColumn { s, _ -> state = s }
-
-            val list = onNodeWithTag("list")
-            list.longPress(this, center(1))
-            list.performTouchInput { up() }
-            waitForIdle()
-
-            list.performMultiModalInput {
-                key { keyDown(Key.ShiftLeft) }
-                mouse { click(center(3)) }
-                key { keyUp(Key.ShiftLeft) }
-            }
-            waitForIdle()
-
-            state.selected.toSet() shouldBe (1..3).toSet()
         }
 }

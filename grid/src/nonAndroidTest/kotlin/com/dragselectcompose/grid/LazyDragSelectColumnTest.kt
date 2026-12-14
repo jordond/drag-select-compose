@@ -10,12 +10,15 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performMultiModalInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.dp
@@ -70,6 +73,18 @@ class LazyDragSelectColumnTest {
         test.mainClock.advanceTimeBy(1_000)
         // The first move after the long press only arms the drag; nudge inside the same item.
         performTouchInput { moveTo(at + Offset(1f, 1f)) }
+    }
+
+    private fun ComposeUiTest.shiftClick(
+        tag: String,
+        at: Offset,
+    ) {
+        onNodeWithTag(tag).performMultiModalInput {
+            key { keyDown(Key.ShiftLeft) }
+            mouse { click(at) }
+            key { keyUp(Key.ShiftLeft) }
+        }
+        waitForIdle()
     }
 
     @Test
@@ -155,6 +170,22 @@ class LazyDragSelectColumnTest {
             list.performTouchInput { moveTo(center(3)) }
             list.performTouchInput { up() }
             waitForIdle()
+
+            state.selected.toSet() shouldBe (1..3).toSet()
+        }
+
+    @Test
+    fun shiftClickSelectsRangeWithoutTogglingClickedItem() =
+        runComposeUiTest {
+            lateinit var state: DragSelectState<Int>
+            setColumn { state = it }
+
+            val list = onNodeWithTag("list")
+            list.longPress(this, center(1))
+            list.performTouchInput { up() }
+            waitForIdle()
+
+            shiftClick("list", center(3))
 
             state.selected.toSet() shouldBe (1..3).toSet()
         }

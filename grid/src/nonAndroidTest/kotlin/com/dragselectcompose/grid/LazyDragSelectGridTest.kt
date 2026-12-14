@@ -11,11 +11,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performMultiModalInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.dp
@@ -119,6 +122,18 @@ class LazyDragSelectGridTest {
         test.mainClock.advanceTimeBy(1_000)
         // The first move after the long press only arms the drag; nudge inside the same item.
         performTouchInput { moveTo(at + Offset(1f, 1f)) }
+    }
+
+    private fun ComposeUiTest.shiftClick(
+        tag: String,
+        at: Offset,
+    ) {
+        onNodeWithTag(tag).performMultiModalInput {
+            key { keyDown(Key.ShiftLeft) }
+            mouse { click(at) }
+            key { keyUp(Key.ShiftLeft) }
+        }
+        waitForIdle()
     }
 
     @Test
@@ -294,5 +309,22 @@ class LazyDragSelectGridTest {
             longPressAndRelease(Offset(bounds(1).center.x, bounds(1).bottom - 3f))
 
             state.selected shouldBe listOf(1)
+        }
+
+    @Test
+    fun shiftClickWithHeaderSelectsRangeAndIgnoresHeader() =
+        runComposeUiTest {
+            lateinit var state: DragSelectState<Int>
+            setGrid(header = true) { state = it }
+
+            longPressAndRelease(center(1))
+            waitForIdle()
+            shiftClick("grid", center(7))
+
+            state.selected.toSet() shouldBe (1..7).toSet()
+
+            shiftClick("grid", center("header"))
+
+            state.selected.toSet() shouldBe (1..7).toSet()
         }
 }

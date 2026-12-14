@@ -44,9 +44,10 @@ import com.dragselectcompose.core.internal.toDragSelectLayout
  *
  * For a `LazyColumn` or `LazyRow`, use [listDragSelect] instead.
  *
- * When the grid is in selection mode, holding shift while clicking an item (with a mouse or trackpad on desktop
- * and web, or a hardware keyboard on mobile) selects every item between the last selected item and the clicked
- * one. The existing selection is kept, and the clicked item's own click handler is not invoked.
+ * When the grid is in selection mode, holding shift while clicking an item with a mouse or trackpad selects every
+ * item between the last selected item and the clicked one. The existing selection is kept, and the clicked item's own
+ * click handler is not invoked. A touch press made while a hardware keyboard's shift key is held is handled the same
+ * way, so it does not scroll the grid.
  *
  * @param[Item] The type of item in the grid.
  * @param[items] The list of items in the grid.
@@ -96,6 +97,9 @@ public fun <Item> Modifier.gridDragSelect(
  * The key is looked up in the current contents of [items] when a gesture hits a grid item, so a list
  * that is changed in place, such as a `SnapshotStateList`, is always matched against its latest
  * contents. Each lookup scans [items] until the key is found.
+ *
+ * Shift+click range selection works as in the overload without a `key`. Grid items whose key is not produced by
+ * [key], such as headers, are ignored by it.
  *
  * Example usage:
  *

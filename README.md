@@ -167,7 +167,7 @@ It provides the following functionality:
 
 - Adds a long-press drag gesture to select items.
 - In selection mode, shift+click selects every item between the last selected item and the clicked
-  one (desktop, web, or a hardware keyboard).
+  one, with a mouse or trackpad.
 - Maintains a list of selected items.
 - Expose a `inSelectionMode: Boolean` which you can use to display an unselected state.
 - If `enableAutoScroll` is `true` then the list will start to scroll when reaching the top or bottom
@@ -323,7 +323,8 @@ fun MyList(models: List<Model>) {
 ```
 
 The `DragSelectState.gridState` is not used for lists. The index of each list entry must match the
-index of its item in `items`, so avoid extra `item {}` entries or sticky headers.
+index of its item in `items`, so avoid extra `item {}` entries or sticky headers. Shift+click selects
+a range in lists the same way it does in grids.
 
 The `:grid` artifact also has `LazyDragSelectColumn` and `LazyDragSelectRow` wrappers, which work
 like the [grid wrappers](#wrapper). Their `SelectableItem` does not force an aspect ratio, since
