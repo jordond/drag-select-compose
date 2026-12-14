@@ -97,7 +97,8 @@ public fun <Item> rememberDragSelectState(
  * [rememberSaveable], so the selection survives configuration changes and process death.
  *
  * The selected items, the manual selection mode and whether it was entered with
- * `enableSelectionMode(persist = true)` are saved. [persistSelectionMode] is not saved, it is taken from the parameter
+ * `enableSelectionMode(persist = true)` are saved, along with the start of the next shift+click range.
+ * [persistSelectionMode] is not saved, it is taken from the parameter
  * and copied to [DragSelectState.persistSelectionMode] whenever the parameter changes. Each selected item is saved with
  * [itemSaver], which must produce values the platform can save. On Android that means values a
  * `Bundle` can hold, such as primitives, Strings, lists of those, or `Parcelable`s. Items whose
@@ -152,7 +153,8 @@ public fun <Item> rememberDragSelectState(
 
 /**
  * Creates a [Saver] for [DragSelectState] that saves the manual selection mode, the persist-until-disabled
- * flag, then each selected item, saved with [itemSaver]. Restored states start with [persistSelectionMode].
+ * flag, the position of the shift+click anchor among the saved items (or -1), then each selected item, saved with
+ * [itemSaver]. Restored states start with [persistSelectionMode].
  */
 @Suppress("UNCHECKED_CAST")
 internal fun <Item> dragSelectStateSaver(
@@ -165,17 +167,27 @@ internal fun <Item> dragSelectStateSaver(
     val saver = itemSaver as Saver<Item, Any>
     return listSaver(
         save = { state ->
+            val savedItems = mutableListOf<Any>()
+            var anchorPosition = -1
+            state.selected.forEach { item ->
+                val saved = with(saver) { save(item) } ?: return@forEach
+                if (state.anchorKey != null && compareSelector(item) == state.anchorKey) {
+                    anchorPosition = savedItems.size
+                }
+                savedItems += saved
+            }
             buildList {
                 add(state.manualSelectionMode)
                 add(state.persistUntilDisabled)
-                state.selected.forEach { item ->
-                    with(saver) { save(item) }?.let { add(it) }
-                }
+                add(anchorPosition)
+                addAll(savedItems)
             }
         },
         restore = { saved ->
+            val restoredItems = saved.drop(3).map { saver.restore(it) }
+            val anchorPosition = saved.getOrNull(2) as? Int ?: -1
             DragSelectState<Item>(
-                initialSelection = saved.drop(2).mapNotNull { saver.restore(it) },
+                initialSelection = restoredItems.filterNotNull(),
                 gridState = gridState,
                 compareSelector = compareSelector,
                 dragState = dragState,
@@ -183,6 +195,7 @@ internal fun <Item> dragSelectStateSaver(
             ).apply {
                 manualSelectionMode = saved.getOrNull(0) as? Boolean ?: false
                 persistUntilDisabled = saved.getOrNull(1) as? Boolean ?: false
+                anchorKey = restoredItems.getOrNull(anchorPosition)?.let(compareSelector)
             }
         },
     )
@@ -267,6 +280,19 @@ public class DragSelectState<Item>(
     internal val autoScrollSpeed = mutableStateOf(0f)
 
     /**
+     * The [compareSelector] key of the last item that was selected on its own, used as the start of a
+     * shift+click range. `null` when there is no anchor. It is always a key of an item in [selected], and is cleared
+     * when that item is deselected or the selection becomes empty.
+     */
+    internal var anchorKey: Any? = null
+
+    /**
+     * Whether a shift+click is in progress. While `true`, the long-press drag gesture does not start, so
+     * holding a shift+click does not move the anchor.
+     */
+    internal var shiftClickInProgress: Boolean = false
+
+    /**
      * Will only invoke [block] if the initial index is not [DragState.NONE].
      * Meaning we are in selection mode.
      */
@@ -286,6 +312,34 @@ public class DragSelectState<Item>(
     ) {
         dragState = DragState(initial = index, current = index)
         addSelected(item)
+    }
+
+    /**
+     * Selects every item between the anchor and [toIndex] in [items], keeping the current selection.
+     *
+     * The anchor is the last item selected on its own. Without one, the last item in [selected] is used
+     * instead. When neither exists or the anchor is no longer in [items], only the item at [toIndex] is
+     * selected. The item at [toIndex] becomes the new anchor. Does nothing when [toIndex] is out of bounds.
+     *
+     * @param[items] The list of items in the grid.
+     * @param[toIndex] The index of the item that was shift+clicked.
+     */
+    internal fun selectRange(
+        items: List<Item>,
+        toIndex: Int,
+    ) {
+        val target = items.getOrNull(toIndex) ?: return
+        val anchorIndex =
+            (anchorKey ?: selectedState.lastOrNull()?.let(compareSelector))
+                ?.let { key -> items.indexOfFirst { compareSelector(it) == key } }
+                ?.takeIf { it >= 0 }
+                ?: toIndex
+
+        val range = items.subList(minOf(anchorIndex, toIndex), maxOf(anchorIndex, toIndex) + 1)
+        val newSelection = (selectedState + range).distinctBy { compareSelector(it) }
+
+        updateSelected(newSelection)
+        anchorKey = compareSelector(target)
     }
 
     /**
@@ -324,6 +378,7 @@ public class DragSelectState<Item>(
     public fun disableSelectionMode() {
         selectedState = emptyList()
         manualSelectionMode = false
+        anchorKey = null
         persistUntilDisabled = false
     }
 
@@ -333,6 +388,7 @@ public class DragSelectState<Item>(
      */
     private fun onSelectionChanged(wasInSelectionMode: Boolean) {
         if (selectedState.isEmpty()) {
+            anchorKey = null
             manualSelectionMode = wasInSelectionMode && (persistSelectionMode || persistUntilDisabled)
         }
     }
@@ -360,12 +416,17 @@ public class DragSelectState<Item>(
 
     /**
      * Updates the selected items.
+     * When the current shift+click anchor is not in [selected], it is cleared and the last selected item is used
+     * as the start of the next range instead.
      *
      * @param[selected] The new selected items.
      */
     public fun updateSelected(selected: List<Item>) {
         val wasInSelectionMode = inSelectionMode
         selectedState = selected
+        if (anchorKey != null && selected.none { compareSelector(it) == anchorKey }) {
+            anchorKey = null
+        }
         onSelectionChanged(wasInSelectionMode)
     }
 
@@ -397,21 +458,28 @@ public class DragSelectState<Item>(
 
     /**
      * Adds the provided item to the selected items.
+     * The item also becomes the start of the next shift+click range.
      *
      * @param[item] The item to add.
      */
     public fun addSelected(item: Item) {
         selectedState += item
+        anchorKey = compareSelector(item)
     }
 
     /**
      * Removes the provided item from the selected items.
+     * When the item is the start of the next shift+click range, the last selected item is used as the start
+     * instead.
      *
      * @param[item] The item to remove.
      */
     public fun removeSelected(item: Item) {
         val wasInSelectionMode = inSelectionMode
         selectedState -= item
+        if (anchorKey != null && anchorKey == compareSelector(item)) {
+            anchorKey = null
+        }
         onSelectionChanged(wasInSelectionMode)
     }
 

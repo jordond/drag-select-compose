@@ -1,5 +1,7 @@
 package com.dragselectcompose.core.internal
 
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.runtime.LaunchedEffect
@@ -7,8 +9,15 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.hapticfeedback.HapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.PointerInputScope
+import androidx.compose.ui.input.pointer.PointerType
+import androidx.compose.ui.input.pointer.changedToUpIgnoreConsumed
+import androidx.compose.ui.input.pointer.isPrimaryPressed
+import androidx.compose.ui.input.pointer.isShiftPressed
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -22,7 +31,8 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 
 /**
- * Adds the long press and drag gesture that selects [items] in any lazy layout described by [layout].
+ * Adds the long press and drag gesture that selects [items] in any lazy layout described by [layout], and the
+ * shift+click gesture that selects a range while in selection mode.
  *
  * The [contentPadding] is passed to [layout] for the cross axis start padding. The [layout] provider is called on
  * every gesture event, so it always sees the current layout info. [resolveIndex] maps a hit item to its position in
@@ -68,8 +78,16 @@ internal fun <Item> Modifier.lazyDragSelect(
         val currentResolveIndex by rememberUpdatedState(resolveIndex)
 
         pointerInput(Unit) {
+            detectShiftClick(
+                state = state,
+                indexAt = { offset -> currentLayout().itemIndexAt(offset, currentResolveIndex) },
+                items = { currentItems },
+            )
+        }.pointerInput(Unit) {
             detectDragGesturesAfterLongPress(
-                onDragStart = { offset ->
+                onDragStart = onDragStart@{ offset ->
+                    if (state.shiftClickInProgress) return@onDragStart
+
                     currentLayout().itemIndexAt(offset, currentResolveIndex)?.let { startIndex ->
                         val item = currentItems.getOrNull(startIndex)
                         if (item != null && state.selected.contains(item).not()) {
@@ -103,6 +121,67 @@ internal fun <Item> Modifier.lazyDragSelect(
             )
         }
     }
+
+/**
+ * Detects a click on an item while shift is held and the layout is in selection mode, then selects the range
+ * from the anchor to the clicked item with [DragSelectState.selectRange].
+ *
+ * Events are read and consumed in [PointerEventPass.Initial], so child click handlers such as `toggleable` do not
+ * also react to the click. Clicks without shift, outside selection mode, not on a selectable item, or with a mouse
+ * button other than the primary one are left untouched. A shift press on an item in selection mode is handled here
+ * until release, however long it is held, and [DragSelectState.shiftClickInProgress] keeps the long-press drag from
+ * starting meanwhile. A shift long-press therefore behaves like a shift click, even on an item that is already
+ * selected. The range is not selected if any pointer moves further than touch slop from where the first pointer
+ * went down at any point before release, or if the gesture is cancelled.
+ *
+ * The clicked item is captured on press and looked up again in the current items on release, so a list that changes
+ * while the click is held still ranges to the clicked item. If the item is gone by then, nothing is selected.
+ *
+ * @param[state] The [DragSelectState] to update.
+ * @param[indexAt] Returns the position in the items list of the selectable item under a pointer, or `null`.
+ * @param[items] Provides the current list of items in the layout.
+ */
+private suspend fun <Item> PointerInputScope.detectShiftClick(
+    state: DragSelectState<Item>,
+    indexAt: (Offset) -> Int?,
+    items: () -> List<Item>,
+) {
+    awaitEachGesture {
+        val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+        val event = currentEvent
+        if (!event.keyboardModifiers.isShiftPressed || !state.inSelectionMode) return@awaitEachGesture
+        if (down.type == PointerType.Mouse && !event.buttons.isPrimaryPressed) return@awaitEachGesture
+
+        val target = indexAt(down.position)?.let { items().getOrNull(it) } ?: return@awaitEachGesture
+        down.consume()
+        state.shiftClickInProgress = true
+
+        try {
+            var isClick = true
+            do {
+                val next = awaitPointerEvent(PointerEventPass.Initial)
+                next.changes.forEach { change ->
+                    val moved = (change.position - down.position).getDistance() > viewConfiguration.touchSlop
+                    // A cancelled gesture arrives as a release that is already consumed.
+                    val cancelled = change.changedToUpIgnoreConsumed() && change.isConsumed
+                    if (moved || cancelled) {
+                        isClick = false
+                    }
+                    change.consume()
+                }
+            } while (next.changes.any { it.pressed })
+
+            if (isClick) {
+                val currentItems = items()
+                val targetKey = state.compareSelector(target)
+                val index = currentItems.indexOfFirst { state.compareSelector(it) == targetKey }
+                if (index >= 0) state.selectRange(currentItems, index)
+            }
+        } finally {
+            state.shiftClickInProgress = false
+        }
+    }
+}
 
 /**
  * Gets a list of items that are selected based on the current drag state.
