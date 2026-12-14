@@ -27,6 +27,8 @@ multi-selection in your Compose apps.
     - [Version Catalog](#version-catalog)
 - [Migrating](#migrating)
 - [Usage](#usage)
+    - [Surviving configuration changes](#surviving-configuration-changes)
+- [Lazy lists](#lazy-lists)
 - [Extensions](#extensions)
 - [Grid Wrapper](#wrapper)
 - [Demo](#demo)
@@ -227,7 +229,7 @@ fun MyGrid(models: List<Model>) {
     val dragSelectState = rememberDragSelectState<Model>()
     LazyVerticalGrid(
         columns = GridCells.Adaptive(minSize = 128.dp),
-        state = dragSelectState.lazyGridState,
+        state = dragSelectState.gridState,
         verticalArrangement = Arrangement.spacedBy(3.dp),
         horizontalArrangement = Arrangement.spacedBy(3.dp),
         modifier = Modifier.gridDragSelect(
@@ -245,7 +247,97 @@ fun MyGrid(models: List<Model>) {
 }
 ```
 
+### Headers and footers
+
+If the grid has items that are not part of `items`, like a header added with `item {}`, pass the
+same `key` you give the grid's `items(key = ...)`. Grid items whose key does not come from `key` are
+ignored, so they can not start or extend a selection:
+
+```kotlin
+LazyVerticalGrid(
+    state = dragSelectState.gridState,
+    columns = GridCells.Adaptive(minSize = 128.dp),
+    modifier = Modifier.gridDragSelect(
+        items = models,
+        state = dragSelectState,
+        key = { it.id },
+    ),
+) {
+    item(key = "header", span = { GridItemSpan(maxLineSpan) }) { Header() }
+    items(models, key = { it.id }) { model -> /* ... */ }
+}
+```
+
+`LazyDragSelectVerticalGrid` and `LazyDragSelectHorizontalGrid` handle headers and footers for you.
+
 The [demo app](demo/kmm) shows the library in use.
+
+### Surviving configuration changes
+
+By default the selection is held with `remember`, so it is lost when an Android `Activity` is
+recreated (for example on rotation). Pass an `itemSaver` to keep the selection and selection mode
+(including a mode entered with `enableSelectionMode(persist = true)`) with `rememberSaveable`:
+
+```kotlin
+val modelSaver = Saver<Model, List<Any>>(
+    save = { listOf(it.id, it.title, it.imageUrl) },
+    restore = { Model(it[0] as Int, it[1] as String, it[2] as String) },
+)
+
+val dragSelectState = rememberDragSelectState(
+    itemSaver = modelSaver,
+    compareSelector = { it.id },
+)
+```
+
+On Android the saved values must fit in a `Bundle`, such as primitives, Strings, lists of those, or
+`Parcelable`s. If your saver only keeps an ID, call `dragSelectState.reconcile(models)` once your
+items are loaded to swap the restored placeholders for the real items.
+
+The `persistSelectionMode` parameter is not saved. It is read from the parameter again after a restore.
+
+## Lazy lists
+
+`Modifier.listDragSelect` adds the same drag-to-select gesture to a `LazyColumn` or `LazyRow`. Pass
+the `LazyListState` of the list to both the list and the modifier:
+
+```kotlin
+@Composable
+fun MyList(models: List<Model>) {
+    val dragSelectState = rememberDragSelectState<Model>()
+    val listState = rememberLazyListState()
+
+    LazyColumn(
+        state = listState,
+        modifier = Modifier.listDragSelect(
+            items = models,
+            state = dragSelectState,
+            listState = listState,
+        ),
+    ) {
+        items(models, key = { it.id }) { model ->
+            // Your Composable for your item
+        }
+    }
+}
+```
+
+The `DragSelectState.gridState` is not used for lists. The index of each list entry must match the
+index of its item in `items`, so avoid extra `item {}` entries or sticky headers.
+
+The `:grid` artifact also has `LazyDragSelectColumn` and `LazyDragSelectRow` wrappers, which work
+like the [grid wrappers](#wrapper). Their `SelectableItem` does not force an aspect ratio, since
+list rows are rarely square.
+
+```kotlin
+LazyDragSelectColumn(items = models, state = dragSelectState) {
+    items(key = { it.id }) { model ->
+        SelectableItem(item = model) {
+            // Your Composable for your item
+        }
+    }
+}
+```
 
 ## Extensions
 

@@ -1,3 +1,7 @@
+public final class com/dragselectcompose/grid/LazyDragSelectColumnKt {
+	public static final fun LazyDragSelectColumn (Ljava/util/List;Landroidx/compose/ui/Modifier;Lcom/dragselectcompose/core/DragSelectState;Landroidx/compose/foundation/lazy/LazyListState;Landroidx/compose/foundation/layout/PaddingValues;ZLandroidx/compose/foundation/layout/Arrangement$Vertical;Landroidx/compose/ui/Alignment$Horizontal;Landroidx/compose/foundation/gestures/FlingBehavior;ZZLjava/lang/Float;ZLandroidx/compose/ui/hapticfeedback/HapticFeedback;Lkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;III)V
+}
+
 public final class com/dragselectcompose/grid/LazyDragSelectGridItemScope {
 	public static final field $stable I
 	public fun <init> (Lcom/dragselectcompose/core/DragSelectState;Landroidx/compose/foundation/lazy/grid/LazyGridItemScope;)V
@@ -23,6 +27,33 @@ public final class com/dragselectcompose/grid/LazyDragSelectGridScope$DefaultImp
 
 public final class com/dragselectcompose/grid/LazyDragSelectHorizontalGridKt {
 	public static final fun LazyDragSelectHorizontalGrid (Landroidx/compose/foundation/lazy/grid/GridCells;Ljava/util/List;Landroidx/compose/ui/Modifier;Lcom/dragselectcompose/core/DragSelectState;Landroidx/compose/foundation/layout/PaddingValues;ZLandroidx/compose/foundation/layout/Arrangement$Horizontal;Landroidx/compose/foundation/layout/Arrangement$Vertical;Landroidx/compose/foundation/gestures/FlingBehavior;ZZLjava/lang/Float;ZLandroidx/compose/ui/hapticfeedback/HapticFeedback;Lkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;III)V
+}
+
+public final class com/dragselectcompose/grid/LazyDragSelectListItemScope {
+	public static final field $stable I
+	public fun <init> (Lcom/dragselectcompose/core/DragSelectState;Landroidx/compose/foundation/lazy/LazyItemScope;)V
+	public final fun SelectableItem (Ljava/lang/Object;Landroidx/compose/ui/Modifier;Ljava/lang/String;Landroidx/compose/foundation/interaction/MutableInteractionSource;ZLkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function3;ZLcom/dragselectcompose/grid/indicator/AnimateSelectionOptions;Ljava/lang/Float;Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;III)V
+	public final fun animateItem (Landroidx/compose/ui/Modifier;Landroidx/compose/animation/core/FiniteAnimationSpec;Landroidx/compose/animation/core/FiniteAnimationSpec;Landroidx/compose/animation/core/FiniteAnimationSpec;)Landroidx/compose/ui/Modifier;
+	public static synthetic fun animateItem$default (Lcom/dragselectcompose/grid/LazyDragSelectListItemScope;Landroidx/compose/ui/Modifier;Landroidx/compose/animation/core/FiniteAnimationSpec;Landroidx/compose/animation/core/FiniteAnimationSpec;Landroidx/compose/animation/core/FiniteAnimationSpec;ILjava/lang/Object;)Landroidx/compose/ui/Modifier;
+}
+
+public abstract interface class com/dragselectcompose/grid/LazyDragSelectListScope {
+	public abstract fun item (Ljava/lang/Object;Ljava/lang/Object;Lkotlin/jvm/functions/Function3;)V
+	public static synthetic fun item$default (Lcom/dragselectcompose/grid/LazyDragSelectListScope;Ljava/lang/Object;Ljava/lang/Object;Lkotlin/jvm/functions/Function3;ILjava/lang/Object;)V
+	public abstract fun items (Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function4;)V
+	public static synthetic fun items$default (Lcom/dragselectcompose/grid/LazyDragSelectListScope;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function4;ILjava/lang/Object;)V
+	public abstract fun itemsIndexed (Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function5;)V
+	public static synthetic fun itemsIndexed$default (Lcom/dragselectcompose/grid/LazyDragSelectListScope;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function5;ILjava/lang/Object;)V
+}
+
+public final class com/dragselectcompose/grid/LazyDragSelectListScope$DefaultImpls {
+	public static synthetic fun item$default (Lcom/dragselectcompose/grid/LazyDragSelectListScope;Ljava/lang/Object;Ljava/lang/Object;Lkotlin/jvm/functions/Function3;ILjava/lang/Object;)V
+	public static synthetic fun items$default (Lcom/dragselectcompose/grid/LazyDragSelectListScope;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function4;ILjava/lang/Object;)V
+	public static synthetic fun itemsIndexed$default (Lcom/dragselectcompose/grid/LazyDragSelectListScope;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function5;ILjava/lang/Object;)V
+}
+
+public final class com/dragselectcompose/grid/LazyDragSelectRowKt {
+	public static final fun LazyDragSelectRow (Ljava/util/List;Landroidx/compose/ui/Modifier;Lcom/dragselectcompose/core/DragSelectState;Landroidx/compose/foundation/lazy/LazyListState;Landroidx/compose/foundation/layout/PaddingValues;ZLandroidx/compose/foundation/layout/Arrangement$Horizontal;Landroidx/compose/ui/Alignment$Vertical;Landroidx/compose/foundation/gestures/FlingBehavior;ZZLjava/lang/Float;ZLandroidx/compose/ui/hapticfeedback/HapticFeedback;Lkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;III)V
 }
 
 public final class com/dragselectcompose/grid/LazyDragSelectVerticalGridKt {
@@ -53,9 +84,12 @@ public final class com/dragselectcompose/grid/indicator/IndicatorIconDefaults {
 
 public final class com/dragselectcompose/grid/indicator/IndicatorIconKt {
 	public static final fun IndicatorIcon (Lcom/dragselectcompose/grid/LazyDragSelectGridItemScope;Lcom/dragselectcompose/grid/indicator/IndicatorIconOptions;Landroidx/compose/ui/Modifier;Landroidx/compose/runtime/Composer;II)V
+	public static final fun IndicatorIcon (Lcom/dragselectcompose/grid/LazyDragSelectListItemScope;Lcom/dragselectcompose/grid/indicator/IndicatorIconOptions;Landroidx/compose/ui/Modifier;Landroidx/compose/runtime/Composer;II)V
 	public static final fun IndicatorIcon-59qflAg (Lcom/dragselectcompose/grid/LazyDragSelectGridItemScope;Landroidx/compose/ui/graphics/vector/ImageVector;JLjava/lang/String;FLandroidx/compose/ui/graphics/Color;Landroidx/compose/ui/unit/Dp;Landroidx/compose/ui/graphics/Shape;Landroidx/compose/ui/Modifier;Landroidx/compose/runtime/Composer;II)V
 	public static final fun SelectedIcon (Lcom/dragselectcompose/grid/LazyDragSelectGridItemScope;Landroidx/compose/ui/Modifier;Lcom/dragselectcompose/grid/indicator/IndicatorIconOptions;Landroidx/compose/runtime/Composer;II)V
+	public static final fun SelectedIcon (Lcom/dragselectcompose/grid/LazyDragSelectListItemScope;Landroidx/compose/ui/Modifier;Lcom/dragselectcompose/grid/indicator/IndicatorIconOptions;Landroidx/compose/runtime/Composer;II)V
 	public static final fun UnselectedIcon (Lcom/dragselectcompose/grid/LazyDragSelectGridItemScope;Landroidx/compose/ui/Modifier;Lcom/dragselectcompose/grid/indicator/IndicatorIconOptions;Landroidx/compose/runtime/Composer;II)V
+	public static final fun UnselectedIcon (Lcom/dragselectcompose/grid/LazyDragSelectListItemScope;Landroidx/compose/ui/Modifier;Lcom/dragselectcompose/grid/indicator/IndicatorIconOptions;Landroidx/compose/runtime/Composer;II)V
 }
 
 public final class com/dragselectcompose/grid/indicator/IndicatorIconOptions {
